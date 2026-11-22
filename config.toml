@@ -25,7 +25,9 @@ overlap_tokens = 0
 
 [download]
 # {id} is the Project Gutenberg ebook number. This is the EPUB without images.
-url_template = "https://www.gutenberg.org/cache/epub/{id}/pg{id}.epub"
+# gutenberg.pglaf.org is the Project Gutenberg Literary Archive Foundation's own
+# mirror; www.gutenberg.org/cache/epub/... serves the same files.
+url_template = "https://gutenberg.pglaf.org/cache/epub/{id}/pg{id}.epub"
 # Pause between downloads, to be polite to Project Gutenberg's servers.
 delay_seconds = 2.0
 user_agent = "bookrag-downloader/0.1"
