@@ -1,0 +1,39 @@
+# --- Private / generated data: never commit ---
+# Books, parsed text, indexes, embeddings and API caches all live under data/.
+data/
+# Local overrides (e.g. the path to your private book collection).
+config.local.toml
+# Book files anywhere in the tree, in case one is dropped in by accident.
+*.epub
+*.pdf
+*.mobi
+*.azw3
+# Vector store and model artifacts.
+*.lance/
+*.faiss
+*.safetensors
+*.gguf
+# Secrets.
+.env
+.env.*
+
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+
+# Claude Code local settings.
+.claude/settings.local.json
