@@ -67,6 +67,13 @@ def test_unknown_corpus_names_the_known_ones(tmp_path: Path) -> None:
         settings.corpus("missing")
 
 
+def test_repo_config_loads() -> None:
+    settings = load_settings(Path(__file__).resolve().parents[1] / "config.toml")
+
+    assert settings.corpus("gutenberg").public is True
+    assert settings.chunking.max_tokens == 512
+
+
 def test_deep_merge_merges_tables_and_replaces_values() -> None:
     base = {"a": {"x": 1, "y": 2}, "b": 1}
     override = {"a": {"y": 3}, "b": 2}

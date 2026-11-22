@@ -32,11 +32,17 @@ class DownloadConfig(BaseModel):
     user_agent: str = "bookrag-downloader/0.1"
 
 
+class ChunkingConfig(BaseModel):
+    max_tokens: int = 512
+    overlap_tokens: int = 0
+
+
 class Settings(BaseModel):
     root: Path
     data_dir: Path
     corpora: dict[str, CorpusConfig]
     download: DownloadConfig
+    chunking: ChunkingConfig = ChunkingConfig()
 
     def corpus(self, name: str) -> CorpusConfig:
         if name not in self.corpora:

@@ -17,6 +17,12 @@ data_dir = "data"
 manifest = "corpus/gutenberg.toml"
 public = true
 
+[chunking]
+# Chunk budget, measured in the embedding model's tokens.
+max_tokens = 512
+# Tokens repeated from the end of one chunk at the start of the next (0 = none).
+overlap_tokens = 0
+
 [download]
 # {id} is the Project Gutenberg ebook number. This is the EPUB without images.
 url_template = "https://www.gutenberg.org/cache/epub/{id}/pg{id}.epub"
