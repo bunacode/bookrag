@@ -1,0 +1,276 @@
+# Public-domain books from Project Gutenberg, used for the published results.
+#
+# They're grouped so that cross-book questions are possible: several books by the
+# same author, and several books on the same subject. `id` is the Gutenberg ebook
+# number. `title` and `author` are checked against each downloaded EPUB's own
+# metadata, so a wrong id fails loudly instead of silently fetching another book.
+
+# --- Jane Austen ---
+[[books]]
+id = 1342
+title = "Pride and Prejudice"
+author = "Austen"
+group = "austen"
+
+[[books]]
+id = 161
+title = "Sense and Sensibility"
+author = "Austen"
+group = "austen"
+
+[[books]]
+id = 158
+title = "Emma"
+author = "Austen"
+group = "austen"
+
+[[books]]
+id = 105
+title = "Persuasion"
+author = "Austen"
+group = "austen"
+
+[[books]]
+id = 141
+title = "Mansfield Park"
+author = "Austen"
+group = "austen"
+
+[[books]]
+id = 121
+title = "Northanger Abbey"
+author = "Austen"
+group = "austen"
+
+# --- Charles Dickens ---
+[[books]]
+id = 98
+title = "A Tale of Two Cities"
+author = "Dickens"
+group = "dickens"
+
+[[books]]
+id = 1400
+title = "Great Expectations"
+author = "Dickens"
+group = "dickens"
+
+[[books]]
+id = 730
+title = "Oliver Twist"
+author = "Dickens"
+group = "dickens"
+
+[[books]]
+id = 46
+title = "A Christmas Carol"
+author = "Dickens"
+group = "dickens"
+
+[[books]]
+id = 766
+title = "David Copperfield"
+author = "Dickens"
+group = "dickens"
+
+# --- Arthur Conan Doyle (Sherlock Holmes) ---
+[[books]]
+id = 244
+title = "A Study in Scarlet"
+author = "Doyle"
+group = "holmes"
+
+[[books]]
+id = 2097
+title = "The Sign of the Four"
+author = "Doyle"
+group = "holmes"
+
+[[books]]
+id = 1661
+title = "The Adventures of Sherlock Holmes"
+author = "Doyle"
+group = "holmes"
+
+[[books]]
+id = 834
+title = "The Memoirs of Sherlock Holmes"
+author = "Doyle"
+group = "holmes"
+
+[[books]]
+id = 2852
+title = "The Hound of the Baskervilles"
+author = "Doyle"
+group = "holmes"
+
+# --- The Brontës ---
+[[books]]
+id = 1260
+title = "Jane Eyre"
+author = "Brontë"
+group = "bronte"
+
+[[books]]
+id = 768
+title = "Wuthering Heights"
+author = "Brontë"
+group = "bronte"
+
+# --- H. G. Wells ---
+[[books]]
+id = 35
+title = "The Time Machine"
+author = "Wells"
+group = "wells"
+
+[[books]]
+id = 36
+title = "The War of the Worlds"
+author = "Wells"
+group = "wells"
+
+[[books]]
+id = 5230
+title = "The Invisible Man"
+author = "Wells"
+group = "wells"
+
+# --- Jules Verne ---
+[[books]]
+id = 103
+title = "Around the World in Eighty Days"
+author = "Verne"
+group = "verne"
+
+[[books]]
+id = 164
+title = "Twenty Thousand Leagues under the Sea"
+author = "Verne"
+group = "verne"
+
+# --- Gothic and classic novels ---
+[[books]]
+id = 84
+title = "Frankenstein"
+author = "Shelley"
+group = "gothic"
+
+[[books]]
+id = 345
+title = "Dracula"
+author = "Stoker"
+group = "gothic"
+
+[[books]]
+id = 2701
+title = "Moby Dick"
+author = "Melville"
+group = "novels"
+
+# A very long novel, to stress chapter handling and indexing.
+[[books]]
+id = 2600
+title = "War and Peace"
+author = "Tolstoy"
+group = "novels"
+
+# --- Darwin and 19th-century science ---
+[[books]]
+id = 1228
+title = "On the Origin of Species"
+author = "Darwin"
+group = "science"
+
+[[books]]
+id = 944
+title = "The Voyage of the Beagle"
+author = "Darwin"
+group = "science"
+
+[[books]]
+id = 2300
+title = "The Descent of Man"
+author = "Darwin"
+group = "science"
+
+[[books]]
+id = 5001
+title = "Relativity: The Special and General Theory"
+author = "Einstein"
+group = "science"
+
+# --- Philosophy and ethics ---
+[[books]]
+id = 1497
+title = "The Republic"
+author = "Plato"
+group = "philosophy"
+
+[[books]]
+id = 8438
+title = "The Ethics of Aristotle"
+author = "Aristotle"
+group = "philosophy"
+
+[[books]]
+id = 2680
+title = "Meditations"
+author = "Marcus Aurelius"
+group = "philosophy"
+
+[[books]]
+id = 5827
+title = "The Problems of Philosophy"
+author = "Russell"
+group = "philosophy"
+
+[[books]]
+id = 4363
+title = "Beyond Good and Evil"
+author = "Nietzsche"
+group = "philosophy"
+
+# --- Political philosophy and economics ---
+[[books]]
+id = 1232
+title = "The Prince"
+author = "Machiavelli"
+group = "politics"
+
+[[books]]
+id = 3207
+title = "Leviathan"
+author = "Hobbes"
+group = "politics"
+
+[[books]]
+id = 34901
+title = "On Liberty"
+author = "Mill"
+group = "politics"
+
+[[books]]
+id = 11224
+title = "Utilitarianism"
+author = "Mill"
+group = "politics"
+
+[[books]]
+id = 3300
+title = "An Inquiry into the Nature and Causes of the Wealth of Nations"
+author = "Smith"
+group = "politics"
+
+# --- American nonfiction ---
+[[books]]
+id = 205
+title = "Walden"
+author = "Thoreau"
+group = "american"
+
+[[books]]
+id = 148
+title = "The Autobiography of Benjamin Franklin"
+author = "Franklin"
+group = "american"
