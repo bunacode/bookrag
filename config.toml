@@ -1,0 +1,25 @@
+# All settings for bookrag. Relative paths are resolved against this file's directory.
+#
+# Machine-specific settings (such as where your private books live) go in
+# config.local.toml next to this file. It is gitignored and merged on top of this one:
+#
+#     [corpora.private]
+#     source_dir = "~/books"
+
+# Everything a corpus produces (downloaded books, parsed text, indexes, API caches)
+# goes under <data_dir>/<corpus name>/. This directory is gitignored.
+data_dir = "data"
+
+# The public corpus used for the published results. Its books are listed in the
+# manifest and downloaded on demand; they are never committed.
+# Only corpora with `public = true` may write to the committed eval/ and results/ folders.
+[corpora.gutenberg]
+manifest = "corpus/gutenberg.toml"
+public = true
+
+[download]
+# {id} is the Project Gutenberg ebook number. This is the EPUB without images.
+url_template = "https://www.gutenberg.org/cache/epub/{id}/pg{id}.epub"
+# Pause between downloads, to be polite to Project Gutenberg's servers.
+delay_seconds = 2.0
+user_agent = "bookrag-downloader/0.1"
