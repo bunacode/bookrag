@@ -8,6 +8,7 @@ import typer
 
 from bookrag.config import load_settings
 from bookrag.download import DownloadResult, download_books, load_manifest
+from bookrag.ingest.epub import parse_epub
 
 app = typer.Typer(help="Question answering over a local library of books.", no_args_is_help=True)
 
@@ -46,6 +47,27 @@ def download(corpus: CorpusOption = "gutenberg", config: ConfigOption = None) ->
         typer.echo(f"\n{len(failed)} book(s) did not match the manifest; fix their ids.", err=True)
         raise typer.Exit(code=1)
     typer.echo(f"\nAll {len(results)} books downloaded and verified.")
+
+
+@app.command()
+def parse(corpus: CorpusOption = "gutenberg", config: ConfigOption = None) -> None:
+    """Parse every EPUB in a corpus into a clean Book JSON file."""
+    settings = load_settings(config)
+    books_dir = settings.books_dir(corpus)
+    parsed_dir = settings.corpus_data_dir(corpus) / "parsed"
+    paths = sorted(books_dir.glob("*.epub"))
+    if not paths:
+        raise typer.BadParameter(f"no .epub files in {books_dir}")
+
+    typer.echo(f"{len(paths)} books -> {parsed_dir}")
+    for path in paths:
+        book = parse_epub(path, book_id=path.stem)
+        book.save(parsed_dir / f"{book.book_id}.json")
+        paragraphs = sum(len(ch.paragraphs) for ch in book.chapters)
+        typer.echo(
+            f"  {book.book_id:>8}  {len(book.chapters):4} chapters  {paragraphs:6} paragraphs  "
+            f"{len(book.text):>9,} chars  {book.title[:45]}"
+        )
 
 
 def _print_result(result: DownloadResult) -> None:

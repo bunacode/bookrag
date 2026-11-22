@@ -22,14 +22,14 @@ class EpubMetadata:
 
 def read_epub_metadata(path: Path) -> EpubMetadata:
     with zipfile.ZipFile(path) as epub:
-        opf_path = _find_opf_path(epub)
+        opf_path = find_opf_path(epub)
         opf = ElementTree.fromstring(epub.read(opf_path))
     titles = [_text(el) for el in opf.iterfind(".//dc:title", DUBLIN_CORE_NS)]
     authors = [_text(el) for el in opf.iterfind(".//dc:creator", DUBLIN_CORE_NS)]
     return EpubMetadata(title=next(iter(titles), ""), authors=[a for a in authors if a])
 
 
-def _find_opf_path(epub: zipfile.ZipFile) -> str:
+def find_opf_path(epub: zipfile.ZipFile) -> str:
     container = ElementTree.fromstring(epub.read(CONTAINER_PATH))
     rootfile = container.find(".//c:rootfile", CONTAINER_NS)
     if rootfile is None or not rootfile.get("full-path"):

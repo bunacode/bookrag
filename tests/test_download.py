@@ -1,35 +1,12 @@
-import zipfile
 from pathlib import Path
 
 import pytest
 
 from bookrag.download import ManifestBook, check_book, load_manifest
 from bookrag.ingest.epub_metadata import EpubMetadata, read_epub_metadata
+from tests.epub_factory import make_epub
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-
-CONTAINER_XML = """<?xml version="1.0"?>
-<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
-  <rootfiles>
-    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
-  </rootfiles>
-</container>"""
-
-OPF_XML = """<?xml version="1.0"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="2.0">
-  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-    <dc:title>Frankenstein; Or, The Modern Prometheus</dc:title>
-    <dc:creator>Shelley, Mary Wollstonecraft</dc:creator>
-  </metadata>
-</package>"""
-
-
-def make_epub(path: Path) -> Path:
-    with zipfile.ZipFile(path, "w") as epub:
-        epub.writestr("mimetype", "application/epub+zip")
-        epub.writestr("META-INF/container.xml", CONTAINER_XML)
-        epub.writestr("OEBPS/content.opf", OPF_XML)
-    return path
 
 
 def manifest_book(title: str, author: str) -> ManifestBook:
@@ -37,7 +14,7 @@ def manifest_book(title: str, author: str) -> ManifestBook:
 
 
 def test_reads_title_and_author_from_opf(tmp_path: Path) -> None:
-    metadata = read_epub_metadata(make_epub(tmp_path / "book.epub"))
+    metadata = read_epub_metadata(make_epub(tmp_path / "book.epub", documents=[]))
 
     assert metadata.title == "Frankenstein; Or, The Modern Prometheus"
     assert metadata.authors == ["Shelley, Mary Wollstonecraft"]
