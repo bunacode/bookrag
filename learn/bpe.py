@@ -72,7 +72,12 @@ def count_pairs(words: Counter[Word]) -> Counter[Pair]:
     """
     # TODO: for each word and its count, walk over neighbouring symbols
     # (word[i], word[i + 1]) and add `count` to that pair.
-    raise NotImplementedError
+    pair_counts = Counter()
+    for word, count in words.items():
+        for i in range(len(word) - 1):
+            pair = (word[i], word[i+1])
+            pair_counts[pair] += count
+    return pair_counts
 
 
 def merge_pair(words: Counter[Word], pair: Pair) -> Counter[Word]:
