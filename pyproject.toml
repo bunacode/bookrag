@@ -37,6 +37,8 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Lesson notebooks contain deliberate errors for teaching.
+extend-exclude = ["learn/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

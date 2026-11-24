@@ -22,7 +22,7 @@ def test_count_pairs_weights_by_word_count() -> None:
     assert count_pairs(Counter({("a", "b", "a", "b"): 2})) == {("a", "b"): 4, ("b", "a"): 2}
 
 
-def test_single_symbol_words_have_no_pairs() -> None:
+def test_count_pairs_ignores_single_symbol_words() -> None:
     assert count_pairs(Counter({(".",): 10})) == {}
 
 
