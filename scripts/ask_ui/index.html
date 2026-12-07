@@ -65,10 +65,13 @@ const MODEL = "gemma4:12b-it-qat";
 const SYSTEM_CHAPTER = "You answer questions about one chapter of a book, using only the numbered paragraphs given. " +
   "After each claim, cite the paragraph numbers in square brackets, like [3] or [3, 7]. " +
   "Write plain text without Markdown. If the chapter does not contain the answer, reply exactly: The chapter doesn't say.";
-const SYSTEM_LIBRARY = "You answer questions about a library of books, using only the numbered passages given. " +
-  "Each passage says which book and chapter it comes from. " +
-  "After each claim, cite the passage numbers in square brackets, like [2] or [2, 5]. " +
-  "Write plain text without Markdown. If the passages do not contain the answer, reply exactly: The passages don't say.";
+const SYSTEM_LIBRARY = "You answer questions about a library of books. You are given the library's catalog " +
+  "and numbered passages that a keyword search found for the question; each passage says which book and chapter it is from.\n" +
+  "Questions about the library itself (listing its books, how many there are, who wrote what, what to read) are answered from the catalog. " +
+  "For a recommendation you may describe catalog books from what you know of them, and say that this part is not from the passages.\n" +
+  "Questions about what happens or is said in the books are answered only from the passages, citing passage numbers " +
+  "in square brackets after each claim, like [2] or [2, 5]. If the passages do not contain that answer, reply exactly: The passages don't say.\n" +
+  "Write plain text without Markdown.";
 // In "All books" mode BM25 picks this many chunks (up to 512 tokens each) for the prompt.
 const PASSAGES = 8;
 // One fixed context window for every chapter: Ollama reloads the model whenever num_ctx
@@ -139,7 +142,8 @@ async function loadChapter() {
 function prompt(question, sources) {
   if (sources) {
     const passages = sources.map((s, i) => `[${i + 1}] From "${s.book}" by ${s.author}, ${s.chapter}${pages(s)}:\n${s.text}`).join("\n\n");
-    return `${passages}\n\nQuestion: ${question}`;
+    const catalog = books.map((b, i) => `${i + 1}. ${b.title}, by ${b.author}`).join("\n");
+    return `Library catalog (${books.length} books):\n${catalog}\n\nPassages:\n${passages}\n\nQuestion: ${question}`;
   }
   const paras = current.paragraphs.map((p, i) => `[${i + 1}] ${p.text}`).join("\n");
   return `Book: ${current.book} by ${current.author}\nChapter: ${current.title}\n\n${paras}\n\nQuestion: ${question}`;
@@ -219,7 +223,16 @@ async function ask(question) {
 // "Doesn't say" means the answer isn't in what Gemma was given, not that no book has it.
 // Offer the next wider search: chapter -> whole book -> all books.
 function offerWiderSearch(turn, question, text) {
-  if (!/doesn't say|don't say/i.test(text) || allBooks()) return;
+  if (!/doesn't say|don't say|do not say/i.test(text)) return;
+  if (allBooks()) {
+    const hint = document.createElement("div");
+    hint.className = "stats";
+    hint.textContent = `Gemma only sees the ${PASSAGES} passages on the left, found by matching your question's words. ` +
+      "It works best for something specific inside the books: a character, an event, an argument. " +
+      "Questions that need every book read at once, like the best quotes, are out of its reach.";
+    turn.append(hint);
+    return;
+  }
   const wholeBook = !current.library;
   const button = document.createElement("button");
   button.className = "retry";
