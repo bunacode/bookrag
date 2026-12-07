@@ -2,15 +2,17 @@
 
     uv run python scripts/ask_ui/server.py        # then open http://localhost:8765
 
-For one chapter the whole chapter goes into the prompt. For all books, BM25 picks the
-best-matching chunks and only those go in. Needs `bookrag parse`, `bookrag chunk` and
-`bookrag index` to have run, and an Ollama server on 127.0.0.1:11434. The page sends
+For one chapter the whole chapter goes into the prompt. For a whole book or all books, a
+search (by meaning or by shared words) picks the best-matching chunks and only those go
+in. Needs `bookrag parse`, `chunk`, `index` and `embed` to have run, and an Ollama server
+on 127.0.0.1:11434. The page sends
 its chat requests to this server, which streams them through to Ollama. That way the page
 only talks to the address it was loaded from, which also works through port forwarding.
 """
 
 import http.client
 import json
+import os
 import subprocess
 from datetime import datetime
 from functools import cache
@@ -18,18 +20,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from bookrag.bm25 import BM25Index
-from bookrag.chunking import load_chunks
 from bookrag.config import load_settings
+from bookrag.search import METHODS, Searcher
 
-PORT = 8765
+PORT = int(os.environ.get("ASK_UI_PORT", "8765"))
+CORPUS = os.environ.get("ASK_UI_CORPUS", "gutenberg")
 OLLAMA = ("127.0.0.1", 11434)
 HERE = Path(__file__).parent
 
 
 @cache
 def data_dir() -> Path:
-    return load_settings().corpus_data_dir("gutenberg")
+    return load_settings().corpus_data_dir(CORPUS)
 
 
 def parsed_dir() -> Path:
@@ -41,27 +43,18 @@ LOG = data_dir().parent / "ask_ui_log.jsonl"
 
 
 @cache
-def bm25() -> tuple[BM25Index, dict]:
-    chunks = {
-        c.chunk_id: c for p in (data_dir() / "chunks").glob("*.jsonl") for c in load_chunks(p)
-    }
-    return BM25Index.load(data_dir() / "index" / "bm25"), chunks
+def searcher() -> Searcher:
+    return Searcher(load_settings(), CORPUS)
 
 
-def search(question: str, k: int, book_id: str | None = None) -> list[dict]:
-    index, chunks = bm25()
-    # Inside one book: rank every chunk (about 5 ms for 17k) and keep that book's best k.
-    hits = index.search(question, len(index.chunk_ids) if book_id else k)
-    if book_id:
-        hits = [h for h in hits if chunks[h.chunk_id].book_id == book_id][:k]
+def search(question: str, k: int, method: str, book_id: str | None = None) -> list[dict]:
     results = []
-    for hit in hits:
-        c = chunks[hit.chunk_id]
+    for c, score in searcher().search(question, k, method, book_id):
         book = load_book(c.book_id)
         results.append(
             {
                 "chunk_id": c.chunk_id,
-                "score": round(hit.score, 2),
+                "score": round(score, 3 if method == "dense" else 2),
                 "book": book["title"],
                 "author": book["author"],
                 "chapter": c.chapter_title,
@@ -154,7 +147,15 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/chapter":
                 self.send_json(chapter(query["book"], int(query["chapter"])))
             elif url.path == "/api/search":
-                self.send_json(search(query["q"], int(query.get("k", 8)), query.get("book")))
+                method = query.get("method", "dense")
+                if method not in METHODS:
+                    raise ValueError(method)
+                self.send_json(
+                    search(query["q"], int(query.get("k", 8)), method, query.get("book"))
+                )
+            elif url.path == "/api/starters":
+                path = data_dir() / "starters.json"  # written by make_starters.py
+                self.send_json(json.loads(path.read_text()) if path.exists() else {})
             elif url.path == "/api/temps":
                 self.send_json(temperatures())
             else:

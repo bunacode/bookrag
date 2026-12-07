@@ -8,9 +8,10 @@ Each underlying concept (tokens, BM25, embeddings, attention, reranking, ...) al
 gets a short explanation in `concepts/` and a from-scratch version in `learn/`,
 tested against the real library it stands in for.
 
-> Status: M1 (ingestion) is mostly done. The corpus downloader, EPUB parser, document
-> model and structure-aware chunker work and are tested. Indexing, retrieval and the eval
-> harness come next, and results tables will appear here once the eval harness lands.
+> Status: M1 (ingestion) is done and M2 is under way. Books are downloaded, parsed and
+> chunked; every chunk can be found by keyword search (BM25) or by meaning (Qwen3-Embedding);
+> and a local web page answers questions with Gemma 4 12B, citing book, chapter and page.
+> The eval harness (M3) comes next, and results tables will appear here once it lands.
 
 ## Quick start
 
@@ -20,17 +21,61 @@ uv run bookrag download      # fetch the public-domain Gutenberg corpus into dat
 uv run pytest                # run the tests
 ```
 
-To ask questions in the browser, build the chunks and the search index, then start the page
-(it needs a running Ollama server with `gemma4:12b-it-qat`):
+## Asking the books questions
+
+The question page runs entirely on your machine. It needs [Ollama](https://ollama.com) for
+two models: Gemma 4 12B, which writes the answers, and Qwen3-Embedding 0.6B, which turns
+text into vectors for search by meaning. On an RTX 4070 (12 GB) both fit on the GPU
+together, using about 9.5 GB.
+
+**1. Install Ollama and the two models.** The official installer needs sudo:
 
 ```bash
-uv run bookrag parse && uv run bookrag chunk && uv run bookrag index
-uv run python scripts/ask_ui/server.py   # open http://localhost:8765
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull gemma4:12b-it-qat            # 7.2 GB, writes the answers
+ollama pull qwen3-embedding:0.6b-fp16    # 1.2 GB, search by meaning
 ```
 
-In "All books" mode, BM25 picks the 8 chunks that best match the question's words and
-Gemma answers from those alone. You can also pick one chapter, and then the whole chapter
-goes into the prompt. `uv run bookrag search "..."` shows what BM25 finds for a query.
+Without sudo, unpack the release into any folder and keep the models next to it:
+
+```bash
+mkdir -p ~/ollama && cd ~/ollama
+curl -fL -o ollama.tar.zst https://ollama.com/download/ollama-linux-amd64.tar.zst
+tar --use-compress-program=zstd -xf ollama.tar.zst && rm ollama.tar.zst
+export OLLAMA_MODELS=~/ollama/models PATH=~/ollama/bin:$PATH
+ollama serve &                           # then the two `ollama pull` lines above
+```
+
+The model names and the server address are in `config.toml` under `[ollama]`.
+
+**2. Build the search data** (once, or again after changing the parser or chunker):
+
+```bash
+uv run bookrag parse    # EPUB -> clean text with chapters and pages      (about 4 s)
+uv run bookrag chunk    # text -> 17,355 chunks of at most 512 tokens      (about 55 s)
+uv run bookrag index    # keyword index (BM25)                             (about 3 s)
+uv run bookrag embed    # one vector per chunk, needs Ollama running       (about 4 min on an RTX 4070)
+uv run python scripts/ask_ui/make_starters.py   # example questions for the start page (optional)
+```
+
+**3. Start the page:**
+
+```bash
+scripts/serve.sh        # starts Ollama if it isn't running, then the page
+```
+
+and open http://localhost:8765. If you set `OLLAMA_MODELS` in step 1, set it here too.
+
+You can ask about all the books, one book, or one chapter. For all books or one book, a
+search picks the 8 passages that fit the question best, either by meaning or by shared
+words (the menu at the top), and Gemma answers from those alone, citing each one; click a
+citation to see the passage. For one chapter, the whole chapter goes into the prompt. When
+the answer isn't in what Gemma was given, it says so and offers to search wider. The page
+also shows CPU and GPU temperatures, and every question and answer is saved to
+`data/ask_ui_log.jsonl`.
+
+To see what the search finds without the model, use `uv run bookrag search "your question"`
+with `--method dense` (meaning) or `--method bm25` (shared words).
 
 ## Using your own books
 

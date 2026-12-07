@@ -23,6 +23,14 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1
 .chapter h2 { margin: 0 0 2px; font-size: 1.2rem; }
 .chapter .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
 .para { display: grid; grid-template-columns: 2.6em 1fr; gap: 6px; padding: 4px 6px; border-radius: 6px; margin: 0 -6px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.card h3 { margin: 0; font-size: 0.98rem; }
+.card .by { color: var(--muted); font-size: 0.82rem; margin-bottom: 6px; }
+.card p { margin: 0 0 8px; font-size: 0.88rem; }
+.try { display: block; width: 100%; text-align: left; font: inherit; font-size: 0.85rem; margin: 4px 0 0; padding: 4px 8px;
+  border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--accent); cursor: pointer; }
+.try:hover { border-color: var(--accent); }
 .src-head { font-size: 0.82rem; color: var(--muted); margin-bottom: 2px; }
 .para .n { color: var(--muted); font-size: 0.8rem; text-align: right; padding-top: 2px; font-variant-numeric: tabular-nums; }
 .para.cited { background: var(--hl); }
@@ -48,6 +56,10 @@ button.go:disabled { opacity: 0.5; cursor: default; }
   <b>Ask the books</b>
   <select id="book" aria-label="Book"></select>
   <select id="chapter" aria-label="Chapter"></select>
+  <select id="method" aria-label="Search method" title="How passages are found">
+    <option value="dense">Find passages by meaning</option>
+    <option value="bm25">Find passages by shared words</option>
+  </select>
   <div class="temps" id="temps" aria-live="off"></div>
 </header>
 <main>
@@ -80,7 +92,7 @@ const PASSAGES = 8;
 const MAX_CTX = 32768;
 
 const $ = id => document.getElementById(id);
-let books = [], current = null, busy = false, shown = null;
+let books = [], starters = {}, current = null, busy = false, shown = null;
 const allBooks = () => $("book").value === "all";
 
 async function getJSON(url) {
@@ -91,6 +103,7 @@ async function getJSON(url) {
 
 async function init() {
   books = await getJSON("/api/books");
+  starters = (await getJSON("/api/starters")).books || {};
   $("book").innerHTML = `<option value="all">All ${books.length} books</option>` +
     books.map((b, i) => `<option value="${i}">${esc(b.title)} (${esc(b.author)})</option>`).join("");
   $("book").value = "all";
@@ -99,11 +112,10 @@ async function init() {
 
 function fillChapters(start = 0) {
   $("chapter").hidden = allBooks();
+  $("method").hidden = false;
   if (allBooks()) {
     current = { library: true };
-    $("text").innerHTML = `<h2>All ${books.length} books</h2><div class="sub">When you ask, the ${PASSAGES} passages
-      that best match your question's words (BM25 keyword search over every chunk) appear here,
-      and Gemma answers from those alone.</div>`;
+    $("text").innerHTML = startScreen();
     $("go").disabled = false;
     $("q").placeholder = "Ask about any of the books…";
     return;
@@ -123,9 +135,11 @@ async function loadChapter() {
       that best match your question's words appear here, and Gemma answers from those alone.
       To give it one whole chapter instead, pick the chapter in the menu.</div>`;
     $("go").disabled = false;
+    $("method").hidden = false;
     $("q").placeholder = "Ask about this book…";
     return;
   }
+  $("method").hidden = true;  // one chapter goes in whole; there is no search
   current = await getJSON(`/api/chapter?book=${b.id}&chapter=${$("chapter").value}`);
   current.chars = current.paragraphs.reduce((n, p) => n + p.text.length, 0);
   const pages = current.paragraphs.map(p => p.page).filter(p => p != null);
@@ -149,11 +163,36 @@ function prompt(question, sources) {
   return `Book: ${current.book} by ${current.author}\nChapter: ${current.title}\n\n${paras}\n\nQuestion: ${question}`;
 }
 
+// The start screen: every book with a short description and example questions to click.
+// Each example was checked when it was made: a search by meaning finds the passage it
+// came from within the book's top 8 (see make_starters.py).
+function startScreen() {
+  const intro = `<h2>${books.length} books to ask about</h2><div class="sub">Ask anything in the box, or start with
+    one of the example questions below. When you ask, the ${PASSAGES} passages that match best appear here and
+    Gemma answers from those alone. The one-line descriptions are written by Gemma from what it knows of each book.</div>`;
+  const cards = books.map((b, i) => {
+    const s = starters[b.id];
+    const questions = (s?.questions || []).map(q =>
+      `<button class="try" data-book="${i}" data-q="${esc(q.question)}">${esc(q.question)}</button>`).join("");
+    return `<div class="card"><h3>${esc(b.title)}</h3><div class="by">${esc(b.author)}</div>
+      ${s ? `<p>${esc(s.description)}</p>` : ""}${questions}</div>`;
+  }).join("");
+  return intro + `<div class="cards">${cards}</div>`;
+}
+
+$("text").addEventListener("click", e => {
+  const b = e.target.dataset?.book;
+  if (b === undefined || busy) return;
+  $("book").value = b;
+  fillChapters("book");
+  loadChapter().then(() => ask(e.target.dataset.q));
+});
+
 const pages = s => s.page_start ? (s.page_end && s.page_end !== s.page_start ? `, pages ${s.page_start}–${s.page_end}` : `, page ${s.page_start}`) : "";
 
 function showSources(question, sources) {
   shown = sources;
-  $("text").innerHTML = `<h2>Passages for: ${esc(question)}</h2><div class="sub">${sources.length} best BM25 matches ${current.bookId ? "in " + esc(current.bookTitle) : "across all books"}</div>` +
+  $("text").innerHTML = `<h2>Passages for: ${esc(question)}</h2><div class="sub">${sources.length} best matches by ${$("method").value === "dense" ? "meaning" : "shared words"} ${current.bookId ? "in " + esc(current.bookTitle) : "across all books"}</div>` +
     sources.map((s, i) => `<div class="para" id="p${i + 1}"><span class="n">${i + 1}</span><div>
       <div class="src-head">${esc(s.book)} › ${esc(s.chapter)}${pages(s)} · score ${s.score}</div><p>${esc(s.text)}</p></div></div>`).join("");
   $("text").scrollTop = 0;
@@ -172,20 +211,20 @@ async function ask(question) {
   try {
     if (current.library) {
       const inBook = current.bookId ? `&book=${current.bookId}` : "";
-      sources = await getJSON(`/api/search?k=${PASSAGES}${inBook}&q=${encodeURIComponent(question)}`);
+      sources = await getJSON(`/api/search?k=${PASSAGES}&method=${$("method").value}${inBook}&q=${encodeURIComponent(question)}`);
       turn.sources = sources;
       showSources(question, sources);
       if (!sources.length) {
-        answer.textContent = `No passage ${current.bookId ? "in this book" : "in the library"} shares a word with that question.`;
+        answer.textContent = `No passage ${current.bookId ? "in this book" : "in the library"} matches that question.`;
         stats.textContent = "";
         busy = false; $("go").disabled = false;
         return;
       }
     }
     const log = current.bookId
-      ? { mode: "whole book", question, book: current.bookTitle, sources: sources.map(s => [s.chunk_id, s.score]) }
+      ? { mode: "whole book", method: $("method").value, question, book: current.bookTitle, sources: sources.map(s => [s.chunk_id, s.score]) }
       : current.library
-      ? { mode: "all books", question, sources: sources.map(s => [s.chunk_id, s.score]) }
+      ? { mode: "all books", method: $("method").value, question, sources: sources.map(s => [s.chunk_id, s.score]) }
       : { mode: "chapter", question, book: current.book, chapter: current.title };
     const r = await fetch("/api/chat", {
       method: "POST",
@@ -227,7 +266,7 @@ function offerWiderSearch(turn, question, text) {
   if (allBooks()) {
     const hint = document.createElement("div");
     hint.className = "stats";
-    hint.textContent = `Gemma only sees the ${PASSAGES} passages on the left, found by matching your question's words. ` +
+    hint.textContent = `Gemma only sees the ${PASSAGES} passages on the left, found by searching for your question. ` +
       "It works best for something specific inside the books: a character, an event, an argument. " +
       "Questions that need every book read at once, like the best quotes, are out of its reach.";
     turn.append(hint);
