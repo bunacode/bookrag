@@ -37,12 +37,20 @@ class ChunkingConfig(BaseModel):
     overlap_tokens: int = 0
 
 
+class ModelsConfig(BaseModel):
+    # Hugging Face download cache. Kept inside the project because ~/.cache isn't writable here.
+    cache_dir: Path = Path("data/hf/hub")
+    # The chunk budget is counted in this model's tokens, since its embeddings are what chunks feed.
+    embedding: str = "Qwen/Qwen3-Embedding-0.6B"
+
+
 class Settings(BaseModel):
     root: Path
     data_dir: Path
     corpora: dict[str, CorpusConfig]
     download: DownloadConfig
     chunking: ChunkingConfig = ChunkingConfig()
+    models: ModelsConfig = ModelsConfig()
 
     def corpus(self, name: str) -> CorpusConfig:
         if name not in self.corpora:
@@ -86,6 +94,7 @@ def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]
 def _settings_from_raw(raw: dict[str, Any], root: Path) -> Settings:
     settings = Settings.model_validate({**raw, "root": root})
     settings.data_dir = _resolve(settings.data_dir, root)
+    settings.models.cache_dir = _resolve(settings.models.cache_dir, root)
     for corpus in settings.corpora.values():
         if corpus.manifest is not None:
             corpus.manifest = _resolve(corpus.manifest, root)

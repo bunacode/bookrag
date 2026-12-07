@@ -1,8 +1,10 @@
-"""Local web UI: ask Gemma (via Ollama) a question about one chapter of a parsed book.
+"""Local web UI: ask Gemma (via Ollama) about one chapter, or about all the books at once.
 
-    uv run python scripts/chapter_chat/server.py        # then open http://localhost:8765
+    uv run python scripts/ask_ui/server.py        # then open http://localhost:8765
 
-Needs `bookrag parse` to have run and an Ollama server on 127.0.0.1:11434. The page sends
+For one chapter the whole chapter goes into the prompt. For all books, BM25 picks the
+best-matching chunks and only those go in. Needs `bookrag parse`, `bookrag chunk` and
+`bookrag index` to have run, and an Ollama server on 127.0.0.1:11434. The page sends
 its chat requests to this server, which streams them through to Ollama. That way the page
 only talks to the address it was loaded from, which also works through port forwarding.
 """
@@ -10,11 +12,14 @@ only talks to the address it was loaded from, which also works through port forw
 import http.client
 import json
 import subprocess
+from datetime import datetime
 from functools import cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from bookrag.bm25 import BM25Index
+from bookrag.chunking import load_chunks
 from bookrag.config import load_settings
 
 PORT = 8765
@@ -23,8 +28,45 @@ HERE = Path(__file__).parent
 
 
 @cache
+def data_dir() -> Path:
+    return load_settings().corpus_data_dir("gutenberg")
+
+
 def parsed_dir() -> Path:
-    return load_settings().corpus_data_dir("gutenberg") / "parsed"
+    return data_dir() / "parsed"
+
+
+# Every question and answer is appended here (data/ is gitignored).
+LOG = data_dir().parent / "ask_ui_log.jsonl"
+
+
+@cache
+def bm25() -> tuple[BM25Index, dict]:
+    chunks = {
+        c.chunk_id: c for p in (data_dir() / "chunks").glob("*.jsonl") for c in load_chunks(p)
+    }
+    return BM25Index.load(data_dir() / "index" / "bm25"), chunks
+
+
+def search(question: str, k: int) -> list[dict]:
+    index, chunks = bm25()
+    results = []
+    for hit in index.search(question, k):
+        c = chunks[hit.chunk_id]
+        book = load_book(c.book_id)
+        results.append(
+            {
+                "chunk_id": c.chunk_id,
+                "score": round(hit.score, 2),
+                "book": book["title"],
+                "author": book["author"],
+                "chapter": c.chapter_title,
+                "page_start": c.page_start,
+                "page_end": c.page_end,
+                "text": c.text,
+            }
+        )
+    return results
 
 
 @cache
@@ -107,6 +149,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(list_books())
             elif url.path == "/api/chapter":
                 self.send_json(chapter(query["book"], int(query["chapter"])))
+            elif url.path == "/api/search":
+                self.send_json(search(query["q"], int(query.get("k", 8))))
             elif url.path == "/api/temps":
                 self.send_json(temperatures())
             else:
@@ -118,7 +162,9 @@ class Handler(BaseHTTPRequestHandler):
         if urlparse(self.path).path != "/api/chat":
             self.send(404, b"not found", "text/plain")
             return
-        body = self.rfile.read(int(self.headers["Content-Length"]))
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        log = request.pop("log", {})
+        body = json.dumps(request).encode()
         try:
             ollama = http.client.HTTPConnection(*OLLAMA, timeout=600)
             ollama.request("POST", "/api/chat", body, {"Content-Type": "application/json"})
@@ -132,10 +178,23 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(reply.status)
         self.send_header("Content-Type", reply.getheader("Content-Type", "application/x-ndjson"))
         self.end_headers()
+        answer, last = [], {}
         while line := reply.readline():
             self.wfile.write(line)
             self.wfile.flush()
+            if reply.status == 200 and line.strip():
+                last = json.loads(line)
+                answer.append(last.get("message", {}).get("content", ""))
         ollama.close()
+        entry = {
+            "time": datetime.now().isoformat(timespec="seconds"),
+            **log,
+            "answer": "".join(answer),
+        }
+        if last.get("done"):
+            entry["seconds"] = round(last["total_duration"] / 1e9, 2)
+        with LOG.open("a") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
     def send_json(self, data) -> None:
         self.send(200, json.dumps(data).encode(), "application/json")
@@ -153,5 +212,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"{len(list(parsed_dir().glob('*.json')))} parsed books in {parsed_dir()}")
-    print(f"open http://localhost:{PORT}")
+    print(f"questions are logged to {LOG}")
+    print(f"open http://localhost:{PORT}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

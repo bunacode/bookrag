@@ -6,9 +6,13 @@ from typing import Annotated
 import httpx
 import typer
 
+from bookrag.bm25 import BM25Index
+from bookrag.chunking import Chunk, chunk_book, load_chunks, save_chunks
 from bookrag.config import load_settings
 from bookrag.download import DownloadResult, download_books, load_manifest
+from bookrag.ingest.document import Book
 from bookrag.ingest.epub import parse_epub
+from bookrag.tokens import load_token_counter
 
 app = typer.Typer(help="Question answering over a local library of books.", no_args_is_help=True)
 
@@ -68,6 +72,62 @@ def parse(corpus: CorpusOption = "gutenberg", config: ConfigOption = None) -> No
             f"  {book.book_id:>8}  {len(book.chapters):4} chapters  {paragraphs:6} paragraphs  "
             f"{len(book.text):>9,} chars  {book.title[:45]}"
         )
+
+
+@app.command()
+def chunk(corpus: CorpusOption = "gutenberg", config: ConfigOption = None) -> None:
+    """Split every parsed book into chunks of at most [chunking] max_tokens tokens."""
+    settings = load_settings(config)
+    data_dir = settings.corpus_data_dir(corpus)
+    paths = sorted((data_dir / "parsed").glob("*.json"))
+    if not paths:
+        raise typer.BadParameter(f"no parsed books in {data_dir / 'parsed'}; run `bookrag parse`")
+
+    count_tokens = load_token_counter(settings.models)
+    budget = settings.chunking
+    typer.echo(f"{len(paths)} books -> {data_dir / 'chunks'}  (max {budget.max_tokens} tokens)")
+    total = 0
+    for path in paths:
+        book = Book.load(path)
+        chunks = chunk_book(book, budget.max_tokens, count_tokens, budget.overlap_tokens)
+        save_chunks(data_dir / "chunks" / f"{book.book_id}.jsonl", chunks)
+        total += len(chunks)
+        typer.echo(f"  {book.book_id:>8}  {len(chunks):5} chunks  {book.title[:50]}")
+    typer.echo(f"{total:,} chunks in all.")
+
+
+@app.command()
+def index(corpus: CorpusOption = "gutenberg", config: ConfigOption = None) -> None:
+    """Build the BM25 keyword index over every chunk of a corpus."""
+    data_dir = load_settings(config).corpus_data_dir(corpus)
+    chunks = _all_chunks(data_dir)
+    BM25Index.build(chunks).save(data_dir / "index" / "bm25")
+    typer.echo(f"BM25 index over {len(chunks):,} chunks -> {data_dir / 'index' / 'bm25'}")
+
+
+@app.command()
+def search(
+    query: str,
+    k: Annotated[int, typer.Option("-k", help="How many chunks to show.")] = 5,
+    corpus: CorpusOption = "gutenberg",
+    config: ConfigOption = None,
+) -> None:
+    """Show the chunks BM25 ranks highest for a query."""
+    data_dir = load_settings(config).corpus_data_dir(corpus)
+    chunks = {c.chunk_id: c for c in _all_chunks(data_dir)}
+    titles = {p.stem: Book.load(p).title for p in (data_dir / "parsed").glob("*.json")}
+    for rank, hit in enumerate(BM25Index.load(data_dir / "index" / "bm25").search(query, k), 1):
+        c = chunks[hit.chunk_id]
+        pages = f", p. {c.page_start}" if c.page_start else ""
+        typer.echo(f"{rank}. {hit.score:6.2f}  {titles[c.book_id]} › {c.chapter_title}{pages}")
+        typer.echo(f"   {c.text[:160]!r}")
+
+
+def _all_chunks(data_dir: Path) -> list[Chunk]:
+    paths = sorted((data_dir / "chunks").glob("*.jsonl"))
+    if not paths:
+        raise typer.BadParameter(f"no chunks in {data_dir / 'chunks'}; run `bookrag chunk`")
+    return [chunk for path in paths for chunk in load_chunks(path)]
 
 
 def _print_result(result: DownloadResult) -> None:

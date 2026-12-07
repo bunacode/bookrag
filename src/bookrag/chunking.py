@@ -13,6 +13,7 @@ book.text[start:end], paragraph separators included.
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from pydantic import BaseModel
 
@@ -193,3 +194,13 @@ def _make_chunk(
         page_start=min(pages, default=None),
         page_end=max(pages, default=None),
     )
+
+
+def save_chunks(path: Path, chunks: list[Chunk]) -> None:
+    """One chunk per line (JSON Lines), so a book's chunks can be read without the others."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(chunk.model_dump_json() + "\n" for chunk in chunks))
+
+
+def load_chunks(path: Path) -> list[Chunk]:
+    return [Chunk.model_validate_json(line) for line in path.read_text().splitlines()]

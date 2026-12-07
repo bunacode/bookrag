@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bookrag · ask a chapter</title>
+<title>bookrag · ask the books</title>
 <style>
 :root { --bg: #f6f7f9; --fg: #1a1f27; --muted: #5a6473; --line: #cdd4de; --panel: #fff;
   --accent: #0d6f8a; --accent-soft: #d4ecf2; --hl: #fbe7a6; --warn: #b4462b; color-scheme: light; }
@@ -23,6 +23,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1
 .chapter h2 { margin: 0 0 2px; font-size: 1.2rem; }
 .chapter .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
 .para { display: grid; grid-template-columns: 2.6em 1fr; gap: 6px; padding: 4px 6px; border-radius: 6px; margin: 0 -6px; }
+.src-head { font-size: 0.82rem; color: var(--muted); margin-bottom: 2px; }
 .para .n { color: var(--muted); font-size: 0.8rem; text-align: right; padding-top: 2px; font-variant-numeric: tabular-nums; }
 .para.cited { background: var(--hl); }
 .para p { margin: 0; }
@@ -43,7 +44,7 @@ button.go:disabled { opacity: 0.5; cursor: default; }
 </head>
 <body>
 <header>
-  <b>Ask a chapter</b>
+  <b>Ask the books</b>
   <select id="book" aria-label="Book"></select>
   <select id="chapter" aria-label="Chapter"></select>
   <div class="temps" id="temps" aria-live="off"></div>
@@ -51,7 +52,7 @@ button.go:disabled { opacity: 0.5; cursor: default; }
 <main>
   <section class="chapter" id="text" aria-label="Chapter text"></section>
   <section class="chat">
-    <div class="log" id="log"><p class="empty">Gemma answers from the chapter on the left and cites paragraph numbers. Click a citation to see the paragraph. The first question loads the model onto the GPU, which takes about half a minute.</p></div>
+    <div class="log" id="log"><p class="empty">Ask about all the books, or pick one book and chapter. Gemma answers only from the text on the left and cites it by number; click a citation to see the passage. The first question loads the model onto the GPU, which takes about half a minute.</p></div>
     <form id="ask">
       <textarea id="q" placeholder="Ask about this chapter…" aria-label="Question"></textarea>
       <button class="go" id="go">Ask</button>
@@ -60,16 +61,23 @@ button.go:disabled { opacity: 0.5; cursor: default; }
 </main>
 <script>
 const MODEL = "gemma4:12b-it-qat";
-const SYSTEM = "You answer questions about one chapter of a book, using only the numbered paragraphs given. " +
+const SYSTEM_CHAPTER = "You answer questions about one chapter of a book, using only the numbered paragraphs given. " +
   "After each claim, cite the paragraph numbers in square brackets, like [3] or [3, 7]. " +
-  "If the chapter does not contain the answer, reply exactly: The chapter doesn't say.";
+  "Write plain text without Markdown. If the chapter does not contain the answer, reply exactly: The chapter doesn't say.";
+const SYSTEM_LIBRARY = "You answer questions about a library of books, using only the numbered passages given. " +
+  "Each passage says which book and chapter it comes from. " +
+  "After each claim, cite the passage numbers in square brackets, like [2] or [2, 5]. " +
+  "Write plain text without Markdown. If the passages do not contain the answer, reply exactly: The passages don't say.";
+// In "All books" mode BM25 picks this many chunks (up to 512 tokens each) for the prompt.
+const PASSAGES = 8;
 // One fixed context window for every chapter: Ollama reloads the model whenever num_ctx
 // changes, which costs about 4 s. 32k fits beside the model in 12 GB. Characters per token
 // is about 4 for English prose, so chapters over ~127k characters are refused.
 const MAX_CTX = 32768;
 
 const $ = id => document.getElementById(id);
-let books = [], current = null, busy = false;
+let books = [], current = null, busy = false, shown = null;
+const allBooks = () => $("book").value === "all";
 
 async function getJSON(url) {
   const r = await fetch(url);
@@ -79,13 +87,23 @@ async function getJSON(url) {
 
 async function init() {
   books = await getJSON("/api/books");
-  $("book").innerHTML = books.map((b, i) => `<option value="${i}">${esc(b.title)} (${esc(b.author)})</option>`).join("");
-  const pp = books.findIndex(b => b.id === "pg1342");
-  $("book").value = pp >= 0 ? pp : 0;
-  fillChapters(2);
+  $("book").innerHTML = `<option value="all">All ${books.length} books</option>` +
+    books.map((b, i) => `<option value="${i}">${esc(b.title)} (${esc(b.author)})</option>`).join("");
+  $("book").value = "all";
+  fillChapters();
 }
 
 function fillChapters(start = 0) {
+  $("chapter").hidden = allBooks();
+  if (allBooks()) {
+    current = { library: true };
+    $("text").innerHTML = `<h2>All ${books.length} books</h2><div class="sub">When you ask, the ${PASSAGES} passages
+      that best match your question's words (BM25 keyword search over every chunk) appear here,
+      and Gemma answers from those alone.</div>`;
+    $("go").disabled = false;
+    $("q").placeholder = "Ask about any of the books…";
+    return;
+  }
   const b = books[$("book").value];
   $("chapter").innerHTML = b.chapters.map(c =>
     `<option value="${c.index}">${esc(c.title)} · ≈${Math.round(c.chars / 4).toLocaleString()} tokens</option>`).join("");
@@ -108,9 +126,23 @@ async function loadChapter() {
   $("q").placeholder = tooLong ? "This chapter is too long to fit in the context window. Pick a shorter one." : "Ask about this chapter…";
 }
 
-function prompt(question) {
+function prompt(question, sources) {
+  if (sources) {
+    const passages = sources.map((s, i) => `[${i + 1}] From "${s.book}" by ${s.author}, ${s.chapter}${pages(s)}:\n${s.text}`).join("\n\n");
+    return `${passages}\n\nQuestion: ${question}`;
+  }
   const paras = current.paragraphs.map((p, i) => `[${i + 1}] ${p.text}`).join("\n");
   return `Book: ${current.book} by ${current.author}\nChapter: ${current.title}\n\n${paras}\n\nQuestion: ${question}`;
+}
+
+const pages = s => s.page_start ? (s.page_end && s.page_end !== s.page_start ? `, pages ${s.page_start}–${s.page_end}` : `, page ${s.page_start}`) : "";
+
+function showSources(question, sources) {
+  shown = sources;
+  $("text").innerHTML = `<h2>Passages for: ${esc(question)}</h2><div class="sub">${sources.length} best BM25 matches across all books</div>` +
+    sources.map((s, i) => `<div class="para" id="p${i + 1}"><span class="n">${i + 1}</span><div>
+      <div class="src-head">${esc(s.book)} › ${esc(s.chapter)}${pages(s)} · score ${s.score}</div><p>${esc(s.text)}</p></div></div>`).join("");
+  $("text").scrollTop = 0;
 }
 
 async function ask(question) {
@@ -122,14 +154,29 @@ async function ask(question) {
   $("log").append(turn);
   turn.scrollIntoView({ block: "end" });
   const answer = turn.querySelector(".a"), stats = turn.querySelector(".stats");
-  let text = "";
+  let text = "", sources = null;
   try {
+    if (current.library) {
+      sources = await getJSON(`/api/search?k=${PASSAGES}&q=${encodeURIComponent(question)}`);
+      turn.sources = sources;
+      showSources(question, sources);
+      if (!sources.length) {
+        answer.textContent = "No passage in the library shares a word with that question.";
+        stats.textContent = "";
+        busy = false; $("go").disabled = false;
+        return;
+      }
+    }
+    const log = current.library
+      ? { mode: "all books", question, sources: sources.map(s => [s.chunk_id, s.score]) }
+      : { mode: "chapter", question, book: current.book, chapter: current.title };
     const r = await fetch("/api/chat", {
       method: "POST",
       body: JSON.stringify({
-        model: MODEL, stream: true, think: false,
+        model: MODEL, stream: true, think: false, log,
         options: { num_ctx: MAX_CTX, temperature: 0.2 },
-        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt(question) }],
+        messages: [{ role: "system", content: current.library ? SYSTEM_LIBRARY : SYSTEM_CHAPTER },
+                   { role: "user", content: prompt(question, sources) }],
       }),
     });
     if (!r.ok) throw new Error(`Ollama answered ${r.status}: ${await r.text()}`);
@@ -172,6 +219,9 @@ function withCitations(s) {
 $("log").addEventListener("click", e => {
   const n = e.target.dataset?.p;
   if (!n) return;
+  // In "All books" mode each answer has its own passages; show this answer's again if needed.
+  const turn = e.target.closest(".turn");
+  if (turn.sources && turn.sources !== shown) showSources(turn.querySelector(".q").textContent, turn.sources);
   document.querySelectorAll(".para.cited").forEach(p => p.classList.remove("cited"));
   const p = $("p" + n);
   if (p) { p.classList.add("cited"); p.scrollIntoView({ behavior: "smooth", block: "center" }); }

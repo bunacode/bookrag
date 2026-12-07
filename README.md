@@ -20,10 +20,17 @@ uv run bookrag download      # fetch the public-domain Gutenberg corpus into dat
 uv run pytest                # run the tests
 ```
 
-To ask Gemma about a single chapter in the browser (needs `bookrag parse` and a running
-Ollama server with `gemma4:12b-it-qat`), run `uv run python scripts/chapter_chat/server.py`
-and open http://localhost:8765. This puts the whole chapter in the prompt. It's a
-preview, and the retrieval pipeline from M2 onward will be compared against it.
+To ask questions in the browser, build the chunks and the search index, then start the page
+(it needs a running Ollama server with `gemma4:12b-it-qat`):
+
+```bash
+uv run bookrag parse && uv run bookrag chunk && uv run bookrag index
+uv run python scripts/ask_ui/server.py   # open http://localhost:8765
+```
+
+In "All books" mode, BM25 picks the 8 chunks that best match the question's words and
+Gemma answers from those alone. You can also pick one chapter, and then the whole chapter
+goes into the prompt. `uv run bookrag search "..."` shows what BM25 finds for a query.
 
 ## Using your own books
 
