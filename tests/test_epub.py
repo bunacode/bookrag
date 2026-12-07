@@ -198,3 +198,23 @@ def test_no_gutenberg_boilerplate_in_real_books(gutenberg_id: int) -> None:
     book = real_book(gutenberg_id)
 
     assert "project gutenberg" not in book.text.lower()
+
+
+def test_bracketed_pg_page_markers_are_read(tmp_path: Path) -> None:
+    # On Liberty's EPUB writes its markers as "[Pg 29]" instead of "{29}".
+    book = parse(
+        tmp_path,
+        '<h2>I</h2><span class="x-ebookmaker-pageno" title="[Pg 29]"></span><p>x</p>'
+        '<span class="x-ebookmaker-pageno" title="[Pg iv]"></span><p>y</p>',
+    )
+
+    assert [p.page for p in book.chapters[0].paragraphs] == [29, 29]
+
+
+def test_title_heading_with_author_is_not_a_chapter_prefix(tmp_path: Path) -> None:
+    book = parse(
+        tmp_path,
+        "<h1>Frankenstein; Or, The Modern Prometheus. By Mary Shelley.</h1><h2>I.</h2><p>x</p>",
+    )
+
+    assert [c.title for c in book.chapters] == ["I."]

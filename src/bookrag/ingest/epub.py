@@ -147,8 +147,12 @@ class _Walker:
 
     def _start_section(self, heading: Tag) -> None:
         text = normalize_whitespace(heading.get_text(" "))
-        # The book's own title heading would otherwise prefix every chapter title.
-        if not text or _comparable(text) in self._book_title:
+        # The book's own title heading would otherwise prefix every chapter title. It is
+        # either part of the title or the title plus its author ("On Liberty. By John
+        # Stuart Mill.").
+        # Compared as whole words: "I." must not match the "i" inside "Frankenstein".
+        comparable, title = _comparable(text), self._book_title
+        if not text or f" {comparable} " in f" {title} " or comparable.startswith(title + " by "):
             return
         level = int(heading.name[1])
         self._headings = {lvl: t for lvl, t in self._headings.items() if lvl < level}
@@ -189,8 +193,15 @@ def _clean(soup: BeautifulSoup) -> None:
 
 
 def _page_number(marker: Tag) -> int | None:
-    """'{53}' -> 53. Roman-numeral front-matter pages ('{iv}') give None."""
-    match = re.fullmatch(r"\{?(\d+)\}?", str(marker.get("title", "")).strip())
+    """'{53}' or '[Pg 53]' -> 53. Roman-numeral front-matter pages ('{iv}', '[Pg iv]') give None.
+
+    Those are the two forms in the corpus (Pride and Prejudice and On Liberty).
+    """
+    title = str(marker.get("title", "")).strip()
+    match = re.fullmatch(r"\{(\d+)\}|\[Pg\s*(\d+)\]|(\d+)", title, flags=re.IGNORECASE)
+    if not match:
+        return None
+    return int(next(group for group in match.groups() if group))
     return int(match.group(1)) if match else None
 
 
