@@ -48,10 +48,14 @@ def bm25() -> tuple[BM25Index, dict]:
     return BM25Index.load(data_dir() / "index" / "bm25"), chunks
 
 
-def search(question: str, k: int) -> list[dict]:
+def search(question: str, k: int, book_id: str | None = None) -> list[dict]:
     index, chunks = bm25()
+    # Inside one book: rank every chunk (about 5 ms for 17k) and keep that book's best k.
+    hits = index.search(question, len(index.chunk_ids) if book_id else k)
+    if book_id:
+        hits = [h for h in hits if chunks[h.chunk_id].book_id == book_id][:k]
     results = []
-    for hit in index.search(question, k):
+    for hit in hits:
         c = chunks[hit.chunk_id]
         book = load_book(c.book_id)
         results.append(
@@ -150,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/chapter":
                 self.send_json(chapter(query["book"], int(query["chapter"])))
             elif url.path == "/api/search":
-                self.send_json(search(query["q"], int(query.get("k", 8))))
+                self.send_json(search(query["q"], int(query.get("k", 8)), query.get("book")))
             elif url.path == "/api/temps":
                 self.send_json(temperatures())
             else:

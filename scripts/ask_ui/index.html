@@ -33,6 +33,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1
 .turn { margin-bottom: 22px; }
 .q { font-weight: 600; margin-bottom: 6px; }
 .a { white-space: pre-wrap; }
+.retry { font: inherit; font-size: 0.85rem; margin-top: 6px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 6px; background: none; color: var(--accent); cursor: pointer; }
 .cite { display: inline-block; background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 5px; padding: 0 5px; margin: 0 1px; font: inherit; font-size: 0.85em; cursor: pointer; }
 .stats { color: var(--muted); font-size: 0.8rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .err { color: var(--warn); }
@@ -105,14 +106,23 @@ function fillChapters(start = 0) {
     return;
   }
   const b = books[$("book").value];
-  $("chapter").innerHTML = b.chapters.map(c =>
+  $("chapter").innerHTML = `<option value="book">Whole book (best ${PASSAGES} passages)</option>` + b.chapters.map(c =>
     `<option value="${c.index}">${esc(c.title)} · ≈${Math.round(c.chars / 4).toLocaleString()} tokens</option>`).join("");
-  $("chapter").value = Math.min(start, b.chapters.length - 1);
+  $("chapter").value = start === "book" ? "book" : Math.min(start, b.chapters.length - 1);
   loadChapter();
 }
 
 async function loadChapter() {
   const b = books[$("book").value];
+  if ($("chapter").value === "book") {
+    current = { library: true, bookId: b.id, bookTitle: b.title };
+    $("text").innerHTML = `<h2>${esc(b.title)}</h2><div class="sub">When you ask, the ${PASSAGES} passages of this book
+      that best match your question's words appear here, and Gemma answers from those alone.
+      To give it one whole chapter instead, pick the chapter in the menu.</div>`;
+    $("go").disabled = false;
+    $("q").placeholder = "Ask about this book…";
+    return;
+  }
   current = await getJSON(`/api/chapter?book=${b.id}&chapter=${$("chapter").value}`);
   current.chars = current.paragraphs.reduce((n, p) => n + p.text.length, 0);
   const pages = current.paragraphs.map(p => p.page).filter(p => p != null);
@@ -139,7 +149,7 @@ const pages = s => s.page_start ? (s.page_end && s.page_end !== s.page_start ? `
 
 function showSources(question, sources) {
   shown = sources;
-  $("text").innerHTML = `<h2>Passages for: ${esc(question)}</h2><div class="sub">${sources.length} best BM25 matches across all books</div>` +
+  $("text").innerHTML = `<h2>Passages for: ${esc(question)}</h2><div class="sub">${sources.length} best BM25 matches ${current.bookId ? "in " + esc(current.bookTitle) : "across all books"}</div>` +
     sources.map((s, i) => `<div class="para" id="p${i + 1}"><span class="n">${i + 1}</span><div>
       <div class="src-head">${esc(s.book)} › ${esc(s.chapter)}${pages(s)} · score ${s.score}</div><p>${esc(s.text)}</p></div></div>`).join("");
   $("text").scrollTop = 0;
@@ -157,17 +167,20 @@ async function ask(question) {
   let text = "", sources = null;
   try {
     if (current.library) {
-      sources = await getJSON(`/api/search?k=${PASSAGES}&q=${encodeURIComponent(question)}`);
+      const inBook = current.bookId ? `&book=${current.bookId}` : "";
+      sources = await getJSON(`/api/search?k=${PASSAGES}${inBook}&q=${encodeURIComponent(question)}`);
       turn.sources = sources;
       showSources(question, sources);
       if (!sources.length) {
-        answer.textContent = "No passage in the library shares a word with that question.";
+        answer.textContent = `No passage ${current.bookId ? "in this book" : "in the library"} shares a word with that question.`;
         stats.textContent = "";
         busy = false; $("go").disabled = false;
         return;
       }
     }
-    const log = current.library
+    const log = current.bookId
+      ? { mode: "whole book", question, book: current.bookTitle, sources: sources.map(s => [s.chunk_id, s.score]) }
+      : current.library
       ? { mode: "all books", question, sources: sources.map(s => [s.chunk_id, s.score]) }
       : { mode: "chapter", question, book: current.book, chapter: current.title };
     const r = await fetch("/api/chat", {
@@ -196,10 +209,28 @@ async function ask(question) {
         if (msg.done) stats.textContent = describe(msg);
       }
     }
+    offerWiderSearch(turn, question, text);
   } catch (e) {
     stats.innerHTML = `<span class="err">${esc(e.message)}</span>`;
   }
   busy = false; $("go").disabled = false;
+}
+
+// "Doesn't say" means the answer isn't in what Gemma was given, not that no book has it.
+// Offer the next wider search: chapter -> whole book -> all books.
+function offerWiderSearch(turn, question, text) {
+  if (!/doesn't say|don't say/i.test(text) || allBooks()) return;
+  const wholeBook = !current.library;
+  const button = document.createElement("button");
+  button.className = "retry";
+  button.textContent = wholeBook ? "Ask the whole book" : "Ask all the books";
+  button.addEventListener("click", () => {
+    if (busy) return;
+    if (wholeBook) $("chapter").value = "book"; else $("book").value = "all";
+    (wholeBook ? loadChapter() : Promise.resolve(fillChapters())).then(() => ask(question));
+    button.remove();
+  });
+  turn.append(button);
 }
 
 function describe(m) {
@@ -240,7 +271,7 @@ async function pollTemps() {
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-$("book").addEventListener("change", () => fillChapters(0));
+$("book").addEventListener("change", () => fillChapters("book"));
 $("chapter").addEventListener("change", loadChapter);
 $("ask").addEventListener("submit", e => {
   e.preventDefault();
