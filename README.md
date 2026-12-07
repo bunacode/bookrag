@@ -4,9 +4,10 @@ Question answering over a local library of books, built as a measured engineerin
 project rather than a demo. Every retrieval and answering choice is compared against
 a baseline on a fixed evaluation set, and one command reproduces all the numbers.
 
-Each underlying concept (tokens, BM25, embeddings, attention, reranking, ...) also
-gets a short explanation in `concepts/` and a from-scratch version in `learn/`,
-tested against the real library it stands in for.
+The project is also a way to learn the ideas underneath it (tokens, BM25, embeddings,
+attention, reranking, ...). `learn/` holds step-by-step lessons that rebuild them from
+scratch, starting with a BPE tokenizer; that is the only one so far, and lessons 2 to 4
+are still in progress.
 
 > Status: M1 (ingestion) is done and M2 is under way. Books are downloaded, parsed and
 > chunked; every chunk can be found by keyword search (BM25) or by meaning (Qwen3-Embedding);
@@ -97,6 +98,6 @@ corpora marked `public = true` can write to the committed `eval/` and `results/`
 | `config.toml` | All settings. Relative paths resolve against this file. |
 | `corpus/` | Book lists for downloadable corpora (ids only, no book files). |
 | `src/bookrag/` | The system: ingestion, chunking, indexing, retrieval, answering, evaluation. |
-| `concepts/`, `learn/` | Concept explanations and from-scratch implementations. |
+| `learn/` | Lessons (Jupyter notebooks) that rebuild the ideas from scratch, with tests. |
 | `NOTES.md` | Log of what was tried and what changed the metrics. |
 | `data/` | Gitignored: books, parsed text, indexes, caches. |
