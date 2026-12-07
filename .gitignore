@@ -40,3 +40,6 @@ build/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Evidence from .claude/skills/verify-bookrag runs.
+.verify-artifacts/
