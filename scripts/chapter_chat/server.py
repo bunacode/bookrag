@@ -2,11 +2,12 @@
 
     uv run python scripts/chapter_chat/server.py        # then open http://localhost:8765
 
-Needs `bookrag parse` to have run and an Ollama server on 127.0.0.1:11434. The page talks
-to Ollama directly (Ollama allows requests from http://localhost:*); this server only
-serves the page, the parsed books and the machine's temperatures.
+Needs `bookrag parse` to have run and an Ollama server on 127.0.0.1:11434. The page sends
+its chat requests to this server, which streams them through to Ollama. That way the page
+only talks to the address it was loaded from, which also works through port forwarding.
 """
 
+import http.client
 import json
 import subprocess
 from functools import cache
@@ -17,6 +18,7 @@ from urllib.parse import parse_qs, urlparse
 from bookrag.config import load_settings
 
 PORT = 8765
+OLLAMA = ("127.0.0.1", 11434)
 HERE = Path(__file__).parent
 
 
@@ -111,6 +113,29 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(404, b"not found", "text/plain")
         except (KeyError, IndexError, ValueError):
             self.send(400, b"bad book or chapter", "text/plain")
+
+    def do_POST(self) -> None:
+        if urlparse(self.path).path != "/api/chat":
+            self.send(404, b"not found", "text/plain")
+            return
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        try:
+            ollama = http.client.HTTPConnection(*OLLAMA, timeout=600)
+            ollama.request("POST", "/api/chat", body, {"Content-Type": "application/json"})
+            reply = ollama.getresponse()
+        except OSError as e:
+            self.send(
+                502, f"can't reach Ollama at {OLLAMA[0]}:{OLLAMA[1]}: {e}".encode(), "text/plain"
+            )
+            return
+        # Pass Ollama's stream on line by line, so the answer appears as it is generated.
+        self.send_response(reply.status)
+        self.send_header("Content-Type", reply.getheader("Content-Type", "application/x-ndjson"))
+        self.end_headers()
+        while line := reply.readline():
+            self.wfile.write(line)
+            self.wfile.flush()
+        ollama.close()
 
     def send_json(self, data) -> None:
         self.send(200, json.dumps(data).encode(), "application/json")
