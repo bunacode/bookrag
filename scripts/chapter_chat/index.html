@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bookrag · ask a chapter</title>
+<style>
+:root { --bg: #f6f7f9; --fg: #1a1f27; --muted: #5a6473; --line: #cdd4de; --panel: #fff;
+  --accent: #0d6f8a; --accent-soft: #d4ecf2; --hl: #fbe7a6; --warn: #b4462b; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #11151b; --fg: #e2e7ee; --muted: #9aa5b4; --line: #2c3440;
+  --panel: #1a2029; --accent: #5cc3dc; --accent-soft: #143843; --hl: #5a4a17; --warn: #e3826a; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header b { font-size: 1.05rem; margin-right: 8px; }
+select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); max-width: 340px; }
+.temps { margin-left: auto; display: flex; gap: 14px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.88rem; }
+.temps span b { color: var(--fg); font-weight: 600; }
+.temps .hot b { color: var(--warn); }
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+.chapter { overflow-y: auto; padding: 16px 22px; border-right: 1px solid var(--line); }
+.chapter h2 { margin: 0 0 2px; font-size: 1.2rem; }
+.chapter .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
+.para { display: grid; grid-template-columns: 2.6em 1fr; gap: 6px; padding: 4px 6px; border-radius: 6px; margin: 0 -6px; }
+.para .n { color: var(--muted); font-size: 0.8rem; text-align: right; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.para.cited { background: var(--hl); }
+.para p { margin: 0; }
+.chat { display: flex; flex-direction: column; min-height: 0; }
+.log { flex: 1; overflow-y: auto; padding: 16px 22px; }
+.empty { color: var(--muted); }
+.turn { margin-bottom: 22px; }
+.q { font-weight: 600; margin-bottom: 6px; }
+.a { white-space: pre-wrap; }
+.cite { display: inline-block; background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 5px; padding: 0 5px; margin: 0 1px; font: inherit; font-size: 0.85em; cursor: pointer; }
+.stats { color: var(--muted); font-size: 0.8rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.err { color: var(--warn); }
+form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+textarea { flex: 1; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); resize: none; height: 3.2em; }
+button.go { font: inherit; font-weight: 600; padding: 0 18px; border: 0; border-radius: 8px; background: var(--accent); color: var(--bg); cursor: pointer; }
+button.go:disabled { opacity: 0.5; cursor: default; }
+</style>
+</head>
+<body>
+<header>
+  <b>Ask a chapter</b>
+  <select id="book" aria-label="Book"></select>
+  <select id="chapter" aria-label="Chapter"></select>
+  <div class="temps" id="temps" aria-live="off"></div>
+</header>
+<main>
+  <section class="chapter" id="text" aria-label="Chapter text"></section>
+  <section class="chat">
+    <div class="log" id="log"><p class="empty">Gemma answers from the chapter on the left and cites paragraph numbers. Click a citation to see the paragraph. The first question loads the model onto the GPU, which takes about half a minute.</p></div>
+    <form id="ask">
+      <textarea id="q" placeholder="Ask about this chapter…" aria-label="Question"></textarea>
+      <button class="go" id="go">Ask</button>
+    </form>
+  </section>
+</main>
+<script>
+const OLLAMA = "http://127.0.0.1:11434";
+const MODEL = "gemma4:12b-it-qat";
+const SYSTEM = "You answer questions about one chapter of a book, using only the numbered paragraphs given. " +
+  "After each claim, cite the paragraph numbers in square brackets, like [3] or [3, 7]. " +
+  "If the chapter does not contain the answer, reply exactly: The chapter doesn't say.";
+// One fixed context window for every chapter: Ollama reloads the model whenever num_ctx
+// changes, which costs about 4 s. 32k fits beside the model in 12 GB. Characters per token
+// is about 4 for English prose, so chapters over ~127k characters are refused.
+const MAX_CTX = 32768;
+
+const $ = id => document.getElementById(id);
+let books = [], current = null, busy = false;
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function init() {
+  books = await getJSON("/api/books");
+  $("book").innerHTML = books.map((b, i) => `<option value="${i}">${esc(b.title)} (${esc(b.author)})</option>`).join("");
+  const pp = books.findIndex(b => b.id === "pg1342");
+  $("book").value = pp >= 0 ? pp : 0;
+  fillChapters(2);
+}
+
+function fillChapters(start = 0) {
+  const b = books[$("book").value];
+  $("chapter").innerHTML = b.chapters.map(c =>
+    `<option value="${c.index}">${esc(c.title)} · ≈${Math.round(c.chars / 4).toLocaleString()} tokens</option>`).join("");
+  $("chapter").value = Math.min(start, b.chapters.length - 1);
+  loadChapter();
+}
+
+async function loadChapter() {
+  const b = books[$("book").value];
+  current = await getJSON(`/api/chapter?book=${b.id}&chapter=${$("chapter").value}`);
+  current.chars = current.paragraphs.reduce((n, p) => n + p.text.length, 0);
+  const pages = current.paragraphs.map(p => p.page).filter(p => p != null);
+  const pageRange = pages.length ? ` · pages ${pages[0]}–${pages[pages.length - 1]}` : "";
+  $("text").innerHTML = `<h2>${esc(current.title)}</h2>
+    <div class="sub">${esc(current.book)} · ${current.paragraphs.length} paragraphs${pageRange}</div>` +
+    current.paragraphs.map((p, i) => `<div class="para" id="p${i + 1}"><span class="n">${i + 1}</span><p>${esc(p.text)}</p></div>`).join("");
+  $("text").scrollTop = 0;
+  const tooLong = current.chars / 4 + 1024 > MAX_CTX;
+  $("go").disabled = tooLong;
+  $("q").placeholder = tooLong ? "This chapter is too long to fit in the context window. Pick a shorter one." : "Ask about this chapter…";
+}
+
+function prompt(question) {
+  const paras = current.paragraphs.map((p, i) => `[${i + 1}] ${p.text}`).join("\n");
+  return `Book: ${current.book} by ${current.author}\nChapter: ${current.title}\n\n${paras}\n\nQuestion: ${question}`;
+}
+
+async function ask(question) {
+  busy = true; $("go").disabled = true;
+  if ($("log").querySelector(".empty")) $("log").innerHTML = "";
+  const turn = document.createElement("div");
+  turn.className = "turn";
+  turn.innerHTML = `<div class="q">${esc(question)}</div><div class="a"></div><div class="stats">waiting for the model…</div>`;
+  $("log").append(turn);
+  turn.scrollIntoView({ block: "end" });
+  const answer = turn.querySelector(".a"), stats = turn.querySelector(".stats");
+  let text = "";
+  try {
+    const r = await fetch(`${OLLAMA}/api/chat`, {
+      method: "POST",
+      body: JSON.stringify({
+        model: MODEL, stream: true, think: false,
+        options: { num_ctx: MAX_CTX, temperature: 0.2 },
+        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt(question) }],
+      }),
+    });
+    if (!r.ok) throw new Error(`Ollama answered ${r.status}: ${await r.text()}`);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop();
+      for (const line of lines.filter(Boolean)) {
+        const msg = JSON.parse(line);
+        if (msg.error) throw new Error(msg.error);
+        text += msg.message?.content ?? "";
+        answer.innerHTML = withCitations(text);
+        if (msg.done) stats.textContent = describe(msg);
+      }
+    }
+  } catch (e) {
+    stats.innerHTML = `<span class="err">${esc(e.message)}. Is the Ollama server running?</span>`;
+  }
+  busy = false; $("go").disabled = false;
+}
+
+function describe(m) {
+  const rate = (n, ns) => (n / (ns / 1e9)).toFixed(0);
+  const load = m.load_duration > 1e9 ? ` · model load ${(m.load_duration / 1e9).toFixed(1)} s` : "";
+  return `${m.prompt_eval_count} prompt tokens at ${rate(m.prompt_eval_count, m.prompt_eval_duration)} tok/s · ` +
+    `${m.eval_count} answer tokens at ${rate(m.eval_count, m.eval_duration)} tok/s · ` +
+    `${(m.total_duration / 1e9).toFixed(1)} s total${load}`;
+}
+
+// "[3, 7]" becomes two buttons that highlight paragraphs 3 and 7 on the left.
+function withCitations(s) {
+  return esc(s).replace(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g, (_, list) =>
+    list.split(/\s*,\s*/).map(n => `<button class="cite" data-p="${n.split(/[–-]/)[0].trim()}">${n.trim()}</button>`).join(""));
+}
+
+$("log").addEventListener("click", e => {
+  const n = e.target.dataset?.p;
+  if (!n) return;
+  document.querySelectorAll(".para.cited").forEach(p => p.classList.remove("cited"));
+  const p = $("p" + n);
+  if (p) { p.classList.add("cited"); p.scrollIntoView({ behavior: "smooth", block: "center" }); }
+});
+
+async function pollTemps() {
+  try {
+    const t = await getJSON("/api/temps");
+    const item = (label, v, unit, hot) => v == null ? "" :
+      `<span class="${v >= hot ? "hot" : ""}">${label} <b>${Math.round(v)}${unit}</b></span>`;
+    $("temps").innerHTML = item("CPU", t.cpu_c, "°C", 90) + item("GPU", t.gpu_c, "°C", 83) +
+      item("GPU load", t.gpu_util, "%", 101) + item("power", t.gpu_w, " W", 1e9) +
+      (t.gpu_mem_mb != null ? item("VRAM", t.gpu_mem_mb / 1024, " GB", 1e9) : "");
+  } catch (e) {}
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+$("book").addEventListener("change", () => fillChapters(0));
+$("chapter").addEventListener("change", loadChapter);
+$("ask").addEventListener("submit", e => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (q && !busy && current) { $("q").value = ""; ask(q); }
+});
+$("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("ask").requestSubmit(); } });
+init();
+pollTemps();
+setInterval(pollTemps, 2000);
+</script>
+</body>
+</html>

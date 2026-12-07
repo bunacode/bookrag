@@ -20,6 +20,11 @@ uv run bookrag download      # fetch the public-domain Gutenberg corpus into dat
 uv run pytest                # run the tests
 ```
 
+To ask Gemma about a single chapter in the browser (needs `bookrag parse` and a running
+Ollama server with `gemma4:12b-it-qat`), run `uv run python scripts/chapter_chat/server.py`
+and open http://localhost:8765. This puts the whole chapter in the prompt. It's a
+preview, and the retrieval pipeline from M2 onward will be compared against it.
+
 ## Using your own books
 
 Add a private corpus in `config.local.toml` (gitignored):
