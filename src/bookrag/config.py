@@ -44,6 +44,13 @@ class ModelsConfig(BaseModel):
     embedding: str = "Qwen/Qwen3-Embedding-0.6B"
 
 
+class OllamaConfig(BaseModel):
+    url: str = "http://127.0.0.1:11434"
+    # Same model as [models] embedding, packaged for Ollama (fp16, so no quantisation loss).
+    embedding_model: str = "qwen3-embedding:0.6b-fp16"
+    chat_model: str = "gemma4:12b-it-qat"
+
+
 class Settings(BaseModel):
     root: Path
     data_dir: Path
@@ -51,6 +58,7 @@ class Settings(BaseModel):
     download: DownloadConfig
     chunking: ChunkingConfig = ChunkingConfig()
     models: ModelsConfig = ModelsConfig()
+    ollama: OllamaConfig = OllamaConfig()
 
     def corpus(self, name: str) -> CorpusConfig:
         if name not in self.corpora:

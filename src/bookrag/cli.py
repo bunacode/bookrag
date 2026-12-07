@@ -1,5 +1,6 @@
 """Command-line interface: `uv run bookrag <command>`."""
 
+import time
 from pathlib import Path
 from typing import Annotated
 
@@ -9,6 +10,7 @@ import typer
 from bookrag.bm25 import BM25Index
 from bookrag.chunking import Chunk, chunk_book, load_chunks, save_chunks
 from bookrag.config import load_settings
+from bookrag.dense import DenseIndex, OllamaEmbedder
 from bookrag.download import DownloadResult, download_books, load_manifest
 from bookrag.ingest.document import Book
 from bookrag.ingest.epub import parse_epub
@@ -106,17 +108,41 @@ def index(corpus: CorpusOption = "gutenberg", config: ConfigOption = None) -> No
 
 
 @app.command()
+def embed(corpus: CorpusOption = "gutenberg", config: ConfigOption = None) -> None:
+    """Embed every chunk with the embedding model in Ollama, for search by meaning."""
+    settings = load_settings(config)
+    data_dir = settings.corpus_data_dir(corpus)
+    chunks = _all_chunks(data_dir)
+    embedder = OllamaEmbedder(settings.ollama.url, settings.ollama.embedding_model)
+    typer.echo(f"embedding {len(chunks):,} chunks with {settings.ollama.embedding_model}")
+    start = time.perf_counter()
+    DenseIndex.build(chunks, embedder).save(data_dir / "index" / "dense")
+    seconds = time.perf_counter() - start
+    rate = len(chunks) / seconds
+    typer.echo(f"done in {seconds:.0f} s ({rate:.0f} chunks/s) -> {data_dir / 'index' / 'dense'}")
+
+
+@app.command()
 def search(
     query: str,
     k: Annotated[int, typer.Option("-k", help="How many chunks to show.")] = 5,
+    method: Annotated[str, typer.Option(help="bm25 (shared words) or dense (meaning).")] = "bm25",
     corpus: CorpusOption = "gutenberg",
     config: ConfigOption = None,
 ) -> None:
-    """Show the chunks BM25 ranks highest for a query."""
-    data_dir = load_settings(config).corpus_data_dir(corpus)
+    """Show the chunks a search method ranks highest for a query."""
+    settings = load_settings(config)
+    data_dir = settings.corpus_data_dir(corpus)
     chunks = {c.chunk_id: c for c in _all_chunks(data_dir)}
     titles = {p.stem: Book.load(p).title for p in (data_dir / "parsed").glob("*.json")}
-    for rank, hit in enumerate(BM25Index.load(data_dir / "index" / "bm25").search(query, k), 1):
+    if method == "dense":
+        embedder = OllamaEmbedder(settings.ollama.url, settings.ollama.embedding_model)
+        hits = DenseIndex.load(data_dir / "index" / "dense").search(query, k, embedder)
+    elif method == "bm25":
+        hits = BM25Index.load(data_dir / "index" / "bm25").search(query, k)
+    else:
+        raise typer.BadParameter(f"--method must be bm25 or dense, not {method!r}")
+    for rank, hit in enumerate(hits, 1):
         c = chunks[hit.chunk_id]
         pages = f", p. {c.page_start}" if c.page_start else ""
         typer.echo(f"{rank}. {hit.score:6.2f}  {titles[c.book_id]} › {c.chapter_title}{pages}")

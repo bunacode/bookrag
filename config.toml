@@ -29,6 +29,12 @@ cache_dir = "data/hf/hub"
 # Embedding model. Chunk budgets are counted in its tokens.
 embedding = "Qwen/Qwen3-Embedding-0.6B"
 
+[ollama]
+# Local Ollama server that runs the embedding model and the answering model.
+url = "http://127.0.0.1:11434"
+embedding_model = "qwen3-embedding:0.6b-fp16"
+chat_model = "gemma4:12b-it-qat"
+
 [download]
 # {id} is the Project Gutenberg ebook number. This is the EPUB without images.
 # gutenberg.pglaf.org is the Project Gutenberg Literary Archive Foundation's own
