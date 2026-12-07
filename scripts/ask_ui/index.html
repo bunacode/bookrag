@@ -78,13 +78,13 @@ const SYSTEM_CHAPTER = "You answer questions about one chapter of a book, using 
   "After each claim, cite the paragraph numbers in square brackets, like [3] or [3, 7]. " +
   "Write plain text without Markdown. If the chapter does not contain the answer, reply exactly: The chapter doesn't say.";
 const SYSTEM_LIBRARY = "You answer questions about a library of books. You are given the library's catalog " +
-  "and numbered passages that a keyword search found for the question; each passage says which book and chapter it is from.\n" +
+  "and numbered passages that a search found for the question; each passage says which book and chapter it is from.\n" +
   "Questions about the library itself (listing its books, how many there are, who wrote what, what to read) are answered from the catalog. " +
   "For a recommendation you may describe catalog books from what you know of them, and say that this part is not from the passages.\n" +
   "Questions about what happens or is said in the books are answered only from the passages, citing passage numbers " +
   "in square brackets after each claim, like [2] or [2, 5]. If the passages do not contain that answer, reply exactly: The passages don't say.\n" +
   "Write plain text without Markdown.";
-// In "All books" mode BM25 picks this many chunks (up to 512 tokens each) for the prompt.
+// For a book or all books, search picks this many chunks (up to 512 tokens each) for the prompt.
 const PASSAGES = 8;
 // One fixed context window for every chapter: Ollama reloads the model whenever num_ctx
 // changes, which costs about 4 s. 32k fits beside the model in 12 GB. Characters per token
