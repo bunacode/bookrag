@@ -1,6 +1,6 @@
 # bookrag verification map
 
-This folder is the maintained source for verifying what a bookrag user can do today: download the Gutenberg corpus, parse EPUBs into books, use a private folder of books, and chunk parsed books. Read this index, then use the matching feature file as the recipe. Retrieval, the eval set and answering (M2 onward) don't exist yet. Add files here when they do.
+This folder is the maintained source for verifying what a bookrag user can do today: download the Gutenberg corpus, parse EPUBs into books, use a private folder of books, chunk them, search the chunks by keywords or by meaning, and ask questions on the local page. Read this index, then use the matching feature file as the recipe. The eval set (M3) doesn't exist yet. Add a file here when it does.
 
 ## Baseline preconditions
 
@@ -32,5 +32,7 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Download the corpus](./download.md): real download, cached rerun, manifest mismatch, refused and unknown corpora.
 - [Parse books](./parse.md): EPUB to Book JSON for a whole corpus, the per-book report line, and the no-EPUB error.
 - [Private book folder](./private-corpus.md): parse a folder of your own EPUBs into a separate data area.
-- [Chunk parsed books](./chunking.md): chunk Book JSON with the real tokenizer and check the chunk rules.
+- [Chunk parsed books](./chunking.md): `bookrag chunk`, and the chunk rules checked on real books.
+- [Search the chunks](./search.md): `bookrag index`, `bookrag embed` and `bookrag search` with BM25 or by meaning.
+- [Question page](./ask-ui.md): the local page's server, every endpoint and one real answer from Gemma.
 - [Whole-corpus verification](./corpus-verification.md): `scripts/verify_ingest.py`, the benchmark behind the walkthrough page.

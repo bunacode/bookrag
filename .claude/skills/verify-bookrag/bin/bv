@@ -67,6 +67,17 @@ source_dir = "mybooks"
 max_tokens = 512
 overlap_tokens = 0
 
+# The repo's tokenizer cache, so chunking works offline without a download into the run.
+[models]
+cache_dir = "$REPO/data/hf/hub"
+embedding = "Qwen/Qwen3-Embedding-0.6B"
+
+# The owner's Ollama server and models; the run only reads from them.
+[ollama]
+url = "http://127.0.0.1:11434"
+embedding_model = "qwen3-embedding:0.6b-fp16"
+chat_model = "gemma4:12b-it-qat"
+
 [download]
 url_template = "https://gutenberg.pglaf.org/cache/epub/{id}/pg{id}.epub"
 delay_seconds = 2.0

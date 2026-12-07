@@ -1,11 +1,11 @@
 ---
 name: verify-bookrag
-description: Drive the bookrag CLI (`bookrag download`, `bookrag parse`) and its chunking pipeline end to end in a disposable run directory, and keep the evidence. Use it to prove a change to downloading, EPUB parsing, the document model, chunking or config handling works on real Gutenberg books, not just in unit tests.
+description: Drive the bookrag CLI (`download`, `parse`, `chunk`, `index`, `embed`, `search`) and the local question page's server end to end in a disposable run directory, and keep the evidence. Use it to prove a change to downloading, EPUB parsing, chunking, search, the question page or config handling works on real Gutenberg books, not just in unit tests.
 ---
 
 # Verify bookrag
 
-bookrag is a Python CLI (uv project, Python 3.12) that downloads Project Gutenberg EPUBs, parses them into `Book` JSON, and chunks them for retrieval. There is no server or UI. The user-facing surface is two CLI commands plus the chunker, which has no CLI command yet and is driven from Python. Retrieval and answering (M2+) don't exist yet. The `learn/` folder holds the owner's tokenizer exercises, and its tests fail on purpose until they're done. Leave it alone.
+bookrag is a Python CLI (uv project, Python 3.12) that downloads Project Gutenberg EPUBs, parses them into `Book` JSON, chunks them, and searches the chunks by keywords (BM25) or by meaning (Qwen3-Embedding through Ollama). A small local web server (`scripts/ask_ui/server.py`) answers questions with Gemma through Ollama. The user-facing surface is the CLI commands and that page. The owner's Ollama server and page (port 8765) may be running: use them read-only and never stop them. The `learn/` folder holds the owner's tokenizer exercises, and its tests fail on purpose until they're done. Leave it alone.
 
 Everything goes through the helper `bin/bv` in this skill. Each run gets its own directory under `/tmp` with its own `config.toml`, so a run never reads the repo's `config.toml`/`config.local.toml` and never writes to the repo's `data/`. Two runs can go side by side. Evidence goes to `<repo>/.verify-artifacts/<RUN_ID>/` (gitignored) and survives cleanup.
 
@@ -55,7 +55,7 @@ The feature map in `features/README.md` holds the recipes. Start there.
 Each `cli`/`py` call writes `command.txt`, `stdout.txt`, `stderr.txt` and `exit_code.txt` to `.verify-artifacts/<RUN_ID>/<label>/`, and `bv new` writes `commit.txt`. Use a new label per step so nothing is overwritten.
 
 Proof standards:
-- Drive the real command a user runs (`bookrag download`, `bookrag parse`). For chunking, which has no command yet, call `chunk_book` through `chunk_probe.py` on files that `bookrag parse` wrote. Don't build a `Book` by hand.
+- Drive the real command a user runs (`bookrag download`, `parse`, `chunk`, `index`, `embed`, `search`), and the page through `bin/ui_probe.sh` or Playwright. Use `chunk_probe.py` for the chunk rules on files that `bookrag parse` wrote. Don't build a `Book` by hand.
 - Record the action and the resulting state. Exit code and stdout are the action. The files in `RUN_DIR/data/<corpus>/` are the state, so list or hash them with `$B sh`, or load the JSON with `bin/book_summary.py`, and save that output as its own labelled step.
 - Check side effects, not only messages. A download proof compares the file on disk (size, sha256, metadata). A parse proof loads the JSON and checks counts.
 - Network: `mini` and `wrong` really download from gutenberg.pglaf.org. That's the production path, and there's no mock. If doctor says the site is unreachable, report those steps as skipped. Don't swap in `seed` and call it a download proof.
@@ -73,6 +73,7 @@ No processes are left running, since every command exits. Cleanup refuses any pa
 
 - `bin/bv`: `new | doctor | seed | cli | py | sh | cleanup`, see above (`$B` with no args prints usage).
 - `bin/chunk_probe.py`: chunks parsed books with the real Qwen3-Embedding tokenizer and checks that each chunk's text equals its span, stays inside its chapter, fits the budget, and that every paragraph is covered. It exits 1 on any problem. Env: `PROBE_CORPUS`, `PROBE_BOOKS=pg1342,pg2600`, `PROBE_MAX_TOKENS`, `PROBE_OVERLAP`. Run it as `PROBE_BOOKS=pg1342 $B py $RUN chunk-pp .claude/skills/verify-bookrag/bin/chunk_probe.py`.
+- `bin/ui_probe.sh`: starts the page's server on port 8799 against the run, checks every endpoint and one real Gemma answer, checks the question log, and stops the server it started. It exits 1 on the first failed check. Run it as `$B sh $RUN ui-probe -- "ASK_UI_CORPUS=mini $PWD/.claude/skills/verify-bookrag/bin/ui_probe.sh"`.
 - `bin/book_summary.py`: loads the Book JSON that `bookrag parse` wrote, prints title, author, chapter/paragraph/char counts, how many paragraphs have a page, the first chapter titles and the opening text, and exits 1 if any paragraph span isn't clean. Same env as the probe. Run it as `PROBE_BOOKS=pg1342 $B py $RUN parsed-pp .claude/skills/verify-bookrag/bin/book_summary.py`.
 - The whole-corpus benchmark is `scripts/verify_ingest.py` in the repo, see `features/corpus-verification.md`.
 
