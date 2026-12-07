@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Retrieval-augmented question answering over a local library of books, with measured retrieval quality."
 readme = "README.md"
 authors = [
-    { name = "teddibear", email = "teddiyonars@gmail.com" }
+    { name = "teddibear", email = "20721338+cnctdadots@users.noreply.github.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [

@@ -8,7 +8,9 @@ Each underlying concept (tokens, BM25, embeddings, attention, reranking, ...) al
 gets a short explanation in `concepts/` and a from-scratch version in `learn/`,
 tested against the real library it stands in for.
 
-> **Status:** M0 (setup). Results tables appear here once the eval harness lands.
+> Status: M1 (ingestion) is mostly done. The corpus downloader, EPUB parser, document
+> model and structure-aware chunker work and are tested. Indexing, retrieval and the eval
+> harness come next, and results tables will appear here once the eval harness lands.
 
 ## Quick start
 
