@@ -1,0 +1,674 @@
+{
+ "machine": {
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700F",
+  "python": "3.12.3"
+ },
+ "metadata": {
+  "books": 43,
+  "mismatches": {}
+ },
+ "parse": {
+  "runs": 3,
+  "total_s_per_run": [
+   3.932819585992547,
+   3.9104212910096976,
+   3.918530223010748
+  ],
+  "span_violations": [],
+  "books": [
+   {
+    "id": 1342,
+    "title": "Pride and Prejudice",
+    "chapters": 63,
+    "paragraphs": 2079,
+    "chars": 709336,
+    "pages_known": 0.9903799903799904,
+    "parse_s_median": 0.11038483300217194,
+    "parse_s_min": 0.10859245400206419,
+    "parse_s_max": 0.15729611300048418
+   },
+   {
+    "id": 161,
+    "title": "Sense and Sensibility",
+    "chapters": 50,
+    "paragraphs": 1808,
+    "chars": 667985,
+    "pages_known": 0.0,
+    "parse_s_median": 0.08516012600011891,
+    "parse_s_min": 0.08281477200216614,
+    "parse_s_max": 0.08547486099996604
+   },
+   {
+    "id": 158,
+    "title": "Emma",
+    "chapters": 55,
+    "paragraphs": 2315,
+    "chars": 877835,
+    "pages_known": 0.0,
+    "parse_s_median": 0.10028060500189895,
+    "parse_s_min": 0.09866758499993011,
+    "parse_s_max": 0.10031537800387014
+   },
+   {
+    "id": 105,
+    "title": "Persuasion",
+    "chapters": 24,
+    "paragraphs": 1012,
+    "chars": 463900,
+    "pages_known": 0.0,
+    "parse_s_median": 0.04699341000377899,
+    "parse_s_min": 0.04550517600000603,
+    "parse_s_max": 0.05536642699735239
+   },
+   {
+    "id": 141,
+    "title": "Mansfield Park",
+    "chapters": 48,
+    "paragraphs": 1793,
+    "chars": 880980,
+    "pages_known": 0.0,
+    "parse_s_median": 0.09217664400057402,
+    "parse_s_min": 0.08732863600016572,
+    "parse_s_max": 0.1235870079981396
+   },
+   {
+    "id": 121,
+    "title": "Northanger Abbey",
+    "chapters": 33,
+    "paragraphs": 1023,
+    "chars": 432379,
+    "pages_known": 0.0,
+    "parse_s_median": 0.050184949999675155,
+    "parse_s_min": 0.049862413994560484,
+    "parse_s_max": 0.05091533299855655
+   },
+   {
+    "id": 98,
+    "title": "A Tale of Two Cities",
+    "chapters": 45,
+    "paragraphs": 3259,
+    "chars": 753059,
+    "pages_known": 0.0,
+    "parse_s_median": 0.1225917709962232,
+    "parse_s_min": 0.1131751790017006,
+    "parse_s_max": 0.14513444600015646
+   },
+   {
+    "id": 1400,
+    "title": "Great Expectations",
+    "chapters": 59,
+    "paragraphs": 3833,
+    "chars": 991677,
+    "pages_known": 0.0,
+    "parse_s_median": 0.13734513799863635,
+    "parse_s_min": 0.13684344999637688,
+    "parse_s_max": 0.13762722699902952
+   },
+   {
+    "id": 730,
+    "title": "Oliver Twist",
+    "chapters": 54,
+    "paragraphs": 3835,
+    "chars": 882002,
+    "pages_known": 0.0,
+    "parse_s_median": 0.12755027300590882,
+    "parse_s_min": 0.1272147080017021,
+    "parse_s_max": 0.13900466299674008
+   },
+   {
+    "id": 46,
+    "title": "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
+    "chapters": 9,
+    "paragraphs": 712,
+    "chars": 157750,
+    "pages_known": 0.0,
+    "parse_s_median": 0.02706317900447175,
+    "parse_s_min": 0.02647463999892352,
+    "parse_s_max": 0.02753090899932431
+   },
+   {
+    "id": 766,
+    "title": "David Copperfield",
+    "chapters": 67,
+    "paragraphs": 7114,
+    "chars": 1926089,
+    "pages_known": 0.0,
+    "parse_s_median": 0.2487669440015452,
+    "parse_s_min": 0.23012814200046705,
+    "parse_s_max": 0.2518123480040231
+   },
+   {
+    "id": 244,
+    "title": "A Study in Scarlet",
+    "chapters": 15,
+    "paragraphs": 793,
+    "chars": 237928,
+    "pages_known": 0.0,
+    "parse_s_median": 0.032527536000998225,
+    "parse_s_min": 0.03154038199863862,
+    "parse_s_max": 0.03305468000326073
+   },
+   {
+    "id": 2097,
+    "title": "The Sign of the Four",
+    "chapters": 12,
+    "paragraphs": 773,
+    "chars": 230907,
+    "pages_known": 0.0,
+    "parse_s_median": 0.03024106600059895,
+    "parse_s_min": 0.029251475003547966,
+    "parse_s_max": 0.03045833199576009
+   },
+   {
+    "id": 1661,
+    "title": "The Adventures of Sherlock Holmes",
+    "chapters": 14,
+    "paragraphs": 2523,
+    "chars": 560705,
+    "pages_known": 0.0,
+    "parse_s_median": 0.07017203400027938,
+    "parse_s_min": 0.06989470300322864,
+    "parse_s_max": 0.07026686299650464
+   },
+   {
+    "id": 834,
+    "title": "The Memoirs of Sherlock Holmes",
+    "chapters": 12,
+    "paragraphs": 2179,
+    "chars": 514002,
+    "pages_known": 0.0,
+    "parse_s_median": 0.06293798400292872,
+    "parse_s_min": 0.061846997996326536,
+    "parse_s_max": 0.0643232509974041
+   },
+   {
+    "id": 2852,
+    "title": "The Hound of the Baskervilles",
+    "chapters": 16,
+    "paragraphs": 1463,
+    "chars": 317128,
+    "pages_known": 0.0,
+    "parse_s_median": 0.04943905200343579,
+    "parse_s_min": 0.04838109199772589,
+    "parse_s_max": 0.06414652899547946
+   },
+   {
+    "id": 1260,
+    "title": "Jane Eyre: An Autobiography",
+    "chapters": 41,
+    "paragraphs": 4042,
+    "chars": 1020351,
+    "pages_known": 0.0,
+    "parse_s_median": 0.12585213599959388,
+    "parse_s_min": 0.12456537899561226,
+    "parse_s_max": 0.1596765649956069
+   },
+   {
+    "id": 768,
+    "title": "Wuthering Heights",
+    "chapters": 34,
+    "paragraphs": 1942,
+    "chars": 644374,
+    "pages_known": 0.0,
+    "parse_s_median": 0.07281872699968517,
+    "parse_s_min": 0.07171247599762864,
+    "parse_s_max": 0.10438594700099202
+   },
+   {
+    "id": 35,
+    "title": "The Time Machine",
+    "chapters": 17,
+    "paragraphs": 306,
+    "chars": 178711,
+    "pages_known": 0.0,
+    "parse_s_median": 0.02216267099720426,
+    "parse_s_min": 0.021934038995823357,
+    "parse_s_max": 0.022192686999915168
+   },
+   {
+    "id": 36,
+    "title": "The war of the worlds",
+    "chapters": 28,
+    "paragraphs": 884,
+    "chars": 335524,
+    "pages_known": 0.0,
+    "parse_s_median": 0.04161257699888665,
+    "parse_s_min": 0.04094235599768581,
+    "parse_s_max": 0.043325894002919085
+   },
+   {
+    "id": 5230,
+    "title": "The Invisible Man: A Grotesque Romance",
+    "chapters": 29,
+    "paragraphs": 1110,
+    "chars": 270399,
+    "pages_known": 0.0,
+    "parse_s_median": 0.047525232002954,
+    "parse_s_min": 0.04744592899805866,
+    "parse_s_max": 0.05021842299902346
+   },
+   {
+    "id": 103,
+    "title": "Around the World in Eighty Days",
+    "chapters": 37,
+    "paragraphs": 1613,
+    "chars": 362228,
+    "pages_known": 0.0,
+    "parse_s_median": 0.06481942900427384,
+    "parse_s_min": 0.06444906199612888,
+    "parse_s_max": 0.08112924399756594
+   },
+   {
+    "id": 164,
+    "title": "Twenty Thousand Leagues under the Sea",
+    "chapters": 46,
+    "paragraphs": 2294,
+    "chars": 592200,
+    "pages_known": 0.0,
+    "parse_s_median": 0.09566603900020709,
+    "parse_s_min": 0.09424265499546891,
+    "parse_s_max": 0.09566745500342222
+   },
+   {
+    "id": 84,
+    "title": "Frankenstein; or, The modern Prometheus",
+    "chapters": 28,
+    "paragraphs": 760,
+    "chars": 418289,
+    "pages_known": 0.0,
+    "parse_s_median": 0.04071830600150861,
+    "parse_s_min": 0.03983589899871731,
+    "parse_s_max": 0.04102251600124873
+   },
+   {
+    "id": 345,
+    "title": "Dracula",
+    "chapters": 29,
+    "paragraphs": 1954,
+    "chars": 834759,
+    "pages_known": 0.0,
+    "parse_s_median": 0.08845006399496924,
+    "parse_s_min": 0.08783240499906242,
+    "parse_s_max": 0.09045669600163819
+   },
+   {
+    "id": 2701,
+    "title": "Moby Dick; Or, The Whale",
+    "chapters": 140,
+    "paragraphs": 2639,
+    "chars": 1206511,
+    "pages_known": 0.0,
+    "parse_s_median": 0.12335905499639921,
+    "parse_s_min": 0.12253058400528971,
+    "parse_s_max": 0.15749451600277098
+   },
+   {
+    "id": 2600,
+    "title": "War and Peace",
+    "chapters": 365,
+    "paragraphs": 11334,
+    "chars": 3193503,
+    "pages_known": 0.0,
+    "parse_s_median": 0.5576348680042429,
+    "parse_s_min": 0.5152381590014556,
+    "parse_s_max": 0.5636687130026985
+   },
+   {
+    "id": 1228,
+    "title": "On the Origin of Species By Means of Natural Selection / Or, the Preservation of Favoured Races in the Struggle for Life",
+    "chapters": 17,
+    "paragraphs": 715,
+    "chars": 900776,
+    "pages_known": 0.0,
+    "parse_s_median": 0.11404567600402515,
+    "parse_s_min": 0.11306306599726668,
+    "parse_s_max": 0.15199871100048767
+   },
+   {
+    "id": 944,
+    "title": "The Voyage of the Beagle",
+    "chapters": 24,
+    "paragraphs": 1097,
+    "chars": 1181854,
+    "pages_known": 0.0,
+    "parse_s_median": 0.0823236019932665,
+    "parse_s_min": 0.08090177399571985,
+    "parse_s_max": 0.1153012110007694
+   },
+   {
+    "id": 2300,
+    "title": "The Descent of Man, and Selection in Relation to Sex",
+    "chapters": 113,
+    "paragraphs": 4008,
+    "chars": 1834570,
+    "pages_known": 0.0,
+    "parse_s_median": 0.13308737300394569,
+    "parse_s_min": 0.1321906500015757,
+    "parse_s_max": 0.16217316200345522
+   },
+   {
+    "id": 5001,
+    "title": "Relativity : the Special and General Theory",
+    "chapters": 37,
+    "paragraphs": 304,
+    "chars": 173848,
+    "pages_known": 0.0,
+    "parse_s_median": 0.06552093399659498,
+    "parse_s_min": 0.06430665800144197,
+    "parse_s_max": 0.06864745899656555
+   },
+   {
+    "id": 1497,
+    "title": "The Republic",
+    "chapters": 13,
+    "paragraphs": 4702,
+    "chars": 1193967,
+    "pages_known": 0.0,
+    "parse_s_median": 0.15848640700278338,
+    "parse_s_min": 0.12273882400040748,
+    "parse_s_max": 0.15855741800623946
+   },
+   {
+    "id": 8438,
+    "title": "The Nicomachean ethics of Aristotle",
+    "chapters": 112,
+    "paragraphs": 1487,
+    "chars": 633757,
+    "pages_known": 0.0,
+    "parse_s_median": 0.0764960240048822,
+    "parse_s_min": 0.0758126450018608,
+    "parse_s_max": 0.106238909997046
+   },
+   {
+    "id": 2680,
+    "title": "Meditations",
+    "chapters": 19,
+    "paragraphs": 1150,
+    "chars": 427412,
+    "pages_known": 0.0,
+    "parse_s_median": 0.06048411800293252,
+    "parse_s_min": 0.05964096300158417,
+    "parse_s_max": 0.10012323400587775
+   },
+   {
+    "id": 5827,
+    "title": "The Problems of Philosophy",
+    "chapters": 17,
+    "paragraphs": 278,
+    "chars": 243921,
+    "pages_known": 0.0,
+    "parse_s_median": 0.0231715960035217,
+    "parse_s_min": 0.022934226995857898,
+    "parse_s_max": 0.02324895199853927
+   },
+   {
+    "id": 4363,
+    "title": "Beyond Good and Evil",
+    "chapters": 11,
+    "paragraphs": 315,
+    "chars": 376310,
+    "pages_known": 0.0,
+    "parse_s_median": 0.022023256999091245,
+    "parse_s_min": 0.021410900000773836,
+    "parse_s_max": 0.023286114999791607
+   },
+   {
+    "id": 1232,
+    "title": "The Prince",
+    "chapters": 35,
+    "paragraphs": 325,
+    "chars": 277123,
+    "pages_known": 0.0,
+    "parse_s_median": 0.03706773000158137,
+    "parse_s_min": 0.03690855499735335,
+    "parse_s_max": 0.038485662000312004
+   },
+   {
+    "id": 3207,
+    "title": "Leviathan",
+    "chapters": 232,
+    "paragraphs": 1319,
+    "chars": 1172645,
+    "pages_known": 0.0,
+    "parse_s_median": 0.13717027399979997,
+    "parse_s_min": 0.1368540000039502,
+    "parse_s_max": 0.1374618640038534
+   },
+   {
+    "id": 34901,
+    "title": "On Liberty",
+    "chapters": 10,
+    "paragraphs": 157,
+    "chars": 305317,
+    "pages_known": 0.0,
+    "parse_s_median": 0.02418732800288126,
+    "parse_s_min": 0.023651513001823332,
+    "parse_s_max": 0.05993863799812971
+   },
+   {
+    "id": 11224,
+    "title": "Utilitarianism",
+    "chapters": 6,
+    "paragraphs": 104,
+    "chars": 160130,
+    "pages_known": 0.0,
+    "parse_s_median": 0.01008480499876896,
+    "parse_s_min": 0.009907036997901741,
+    "parse_s_max": 0.010979960003169253
+   },
+   {
+    "id": 3300,
+    "title": "An Inquiry into the Nature and Causes of the Wealth of Nations",
+    "chapters": 51,
+    "paragraphs": 2088,
+    "chars": 2197513,
+    "pages_known": 0.0,
+    "parse_s_median": 0.09912889800034463,
+    "parse_s_min": 0.09829408299992792,
+    "parse_s_max": 0.09915299199928995
+   },
+   {
+    "id": 205,
+    "title": "Walden, and On The Duty Of Civil Disobedience",
+    "chapters": 18,
+    "paragraphs": 534,
+    "chars": 628490,
+    "pages_known": 0.0,
+    "parse_s_median": 0.044206377999216784,
+    "parse_s_min": 0.04349337799794739,
+    "parse_s_max": 0.07525104099477176
+   },
+   {
+    "id": 148,
+    "title": "The Autobiography of Benjamin Franklin",
+    "chapters": 6,
+    "paragraphs": 487,
+    "chars": 369325,
+    "pages_known": 0.0,
+    "parse_s_median": 0.03387715999997454,
+    "parse_s_min": 0.03364074300043285,
+    "parse_s_max": 0.03557677299977513
+   }
+  ]
+ },
+ "coverage": {
+  "min": 0.9450718953980595,
+  "median": 0.9945821743367446,
+  "max": 0.9992919343144342,
+  "lowest": [
+   [
+    3207,
+    0.9450718953980595
+   ],
+   [
+    5001,
+    0.9493292480392622
+   ],
+   [
+    1228,
+    0.9681603210242201
+   ],
+   [
+    103,
+    0.9724513469334604
+   ],
+   [
+    1232,
+    0.9731260459790364
+   ]
+  ]
+ },
+ "tokenizer": {
+  "vocab_size": 151669,
+  "corpus_chars": 31737469,
+  "corpus_tokens": 7179541,
+  "chars_per_token": 4.42054290100161,
+  "encode_batch_s": 2.108428247003758,
+  "sample_tokens": [
+   "It",
+   "\u0120is",
+   "\u0120a",
+   "\u0120truth",
+   "\u0120universally",
+   "\u0120acknowledged"
+  ]
+ },
+ "chunking": [
+  {
+   "max_tokens": 256,
+   "overlap_tokens": 0,
+   "chunks": 34580,
+   "tokens_p10": 139,
+   "tokens_median": 223,
+   "tokens_p90": 251,
+   "tokens_max": 256,
+   "share_over_half_budget": 0.9186524002313476,
+   "over_budget": 0,
+   "over_budget_single_words": 0,
+   "violations": [],
+   "seconds": 55.372035456995945,
+   "tokenizer_calls": 368721,
+   "histogram": [
+    16,
+    66,
+    150,
+    228,
+    336,
+    469,
+    614,
+    873,
+    1065,
+    1424,
+    1797,
+    2391,
+    3315,
+    4734,
+    6895,
+    10207,
+    0
+   ]
+  },
+  {
+   "max_tokens": 512,
+   "overlap_tokens": 0,
+   "chunks": 17355,
+   "tokens_p10": 262,
+   "tokens_median": 450,
+   "tokens_p90": 504,
+   "tokens_max": 512,
+   "share_over_half_budget": 0.9066551426101987,
+   "over_budget": 0,
+   "over_budget_single_words": 0,
+   "violations": [],
+   "seconds": 62.12760112799879,
+   "tokenizer_calls": 236229,
+   "histogram": [
+    22,
+    80,
+    124,
+    167,
+    192,
+    270,
+    336,
+    407,
+    541,
+    714,
+    892,
+    1090,
+    1490,
+    2167,
+    3227,
+    5636,
+    0
+   ]
+  },
+  {
+   "max_tokens": 1024,
+   "overlap_tokens": 0,
+   "chunks": 8728,
+   "tokens_p10": 453,
+   "tokens_median": 918,
+   "tokens_p90": 1013,
+   "tokens_max": 1024,
+   "share_over_half_budget": 0.8758020164986251,
+   "over_budget": 0,
+   "over_budget_single_words": 0,
+   "violations": [],
+   "seconds": 75.90963288499916,
+   "tokenizer_calls": 185524,
+   "histogram": [
+    38,
+    102,
+    102,
+    152,
+    148,
+    157,
+    157,
+    224,
+    241,
+    283,
+    317,
+    448,
+    609,
+    953,
+    1482,
+    3315,
+    0
+   ]
+  },
+  {
+   "max_tokens": 512,
+   "overlap_tokens": 64,
+   "chunks": 17926,
+   "tokens_p10": 272,
+   "tokens_median": 452,
+   "tokens_p90": 504,
+   "tokens_max": 512,
+   "share_over_half_budget": 0.9148722525939975,
+   "over_budget": 0,
+   "over_budget_single_words": 0,
+   "violations": [],
+   "seconds": 63.0384356029972,
+   "tokenizer_calls": 256707,
+   "histogram": [
+    11,
+    46,
+    102,
+    143,
+    186,
+    243,
+    348,
+    422,
+    564,
+    746,
+    863,
+    1151,
+    1550,
+    2189,
+    3419,
+    5943,
+    0
+   ]
+  }
+ ]
+}
