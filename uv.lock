@@ -88,7 +88,6 @@ dependencies = [
     { name = "numpy" },
     { name = "pydantic" },
     { name = "pystemmer" },
-    { name = "ruff" },
     { name = "tokenizers" },
     { name = "typer" },
 ]
@@ -109,7 +108,6 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pystemmer", specifier = ">=3.1.0" },
-    { name = "ruff", specifier = ">=0.17.6" },
     { name = "tokenizers", specifier = ">=0.23.3" },
     { name = "typer", specifier = ">=0.29.2" },
 ]

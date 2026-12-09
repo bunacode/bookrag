@@ -15,7 +15,6 @@ dependencies = [
     "numpy>=2.5.5",
     "pydantic>=2.14.4",
     "pystemmer>=3.1.0",
-    "ruff>=0.17.6",
     "tokenizers>=0.23.3",
     "typer>=0.29.2",
 ]
